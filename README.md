@@ -6,7 +6,7 @@ It uses Bun, TypeScript, React, Tailwind and Convex. Everything in this reposito
 
 ## Run it on your computer
 
-You need [Bun](https://bun.sh) and Node 22 or later. No account, and nothing goes online.
+You need [Bun](https://bun.sh) and Node 22 or later. There's no account and no sign-in, a fake event is already in it, and nothing goes online.
 
 ```sh
 bun install
@@ -16,7 +16,12 @@ bun install
 bun run local
 ```
 
-The first start downloads Convex's local server, so it takes longer. Then it prints the address of the app, the address of the TV page, and a setup code. Open the address with `/setup` at the end and create the owner account with that code.
+The first start downloads Convex's local server, so it takes longer. Then it prints the address of the app and of the TV page. The app opens as a made-up owner.
+
+- **Start over with a new fake event:** `bun run local --fresh`. The old data is set aside in a `.convex-old-` folder.
+- **Try it as a volunteer:** on the Staff page, make an event code. Open `/signin` in a private window and use the code there.
+
+Only this command skips sign-in. Any online build refuses it, because the real app holds people's contact details.
 
 Leave the window open while you use the app, and press Ctrl+C to stop it. Your data stays in this folder, in `.convex`. If you deleted that folder, you would lose the data and its `DATA_KEY`.
 

@@ -35,7 +35,7 @@ export function StaffLayout() {
     return () => { window.removeEventListener("keydown", close); document.removeEventListener("click", tapped); };
   }, [open]);
   if (me === undefined) return <Waiting />;
-  if (me === null) return <Navigate to="/signin" replace />;
+  if (me === null) return <Navigate to="/signin" state={{ from: "app" }} replace />;
   const more = [...MORE, ...(isOrganizer(me) ? ORGANIZER : []), ...(ai ? [["ai", "AI help"] as const] : [])];
   const link = ({ isActive }: { isActive: boolean }) =>
     cn("flex min-h-11 items-center rounded-md px-3 text-sm font-medium whitespace-nowrap transition-colors",

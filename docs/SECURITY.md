@@ -51,3 +51,7 @@ On January 1, 2027, on a local copy with made-up data, by the session that built
 - **Unpaired TV:** the server refused it in 0.1 seconds, and the screen went back to a pairing code in 0.9 seconds.
 - **Password change:** other devices were signed out and the old password stopped.
 - **Limits:** check-in stopped one team after 5 tries, registration after 3, and new TV codes stopped after 30. Guessing TV codes also stopped.
+
+## The copy on your own computer
+
+`bun run local` skips sign-in: that build contains a made-up owner's password. Anyone using that computer can open it, so keep real people's details out of it. The build stops if the backend is anywhere else, and the page ignores the password at any other address. The deploy never sets one.

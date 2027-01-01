@@ -1,9 +1,10 @@
 import { useMutation, useQuery } from "convex/react";
-import { useState } from "react";
-import { Link, Navigate } from "react-router";
+import { useEffect, useRef, useState } from "react";
+import { Link, Navigate, useLocation } from "react-router";
 import { Button } from "@/components/ui/button";
 import { api } from "../../../../convex/_generated/api";
 import { Field, Loading, Notice, Page } from "../shared/ui";
+import { localOwner } from "./localOwner";
 import { Entering, textOf } from "./parts";
 import { useEnter } from "./useEnter";
 
@@ -14,11 +15,25 @@ export default function SignInPage() {
   const { me, enter, busy, error, entering } = useEnter();
   const [withCode, setWithCode] = useState(false);
 
+  // Only on a computer running `bun run local`: opening the app skips this page, once per tab, so signing out
+  // still works. Coming here directly shows the form, to try the app as someone else.
+  const fromApp = (useLocation().state as { from?: string } | null)?.from === "app";
+  const local = localOwner();
+  const opened = useRef(false);
+  const openLocal = () => { if (local) void enter(() => signIn(local)); };
+  useEffect(() => {
+    if (!local || !fromApp || me !== null || opened.current || sessionStorage.getItem("inv-local")) return;
+    opened.current = true;
+    sessionStorage.setItem("inv-local", "1");
+    openLocal();
+  });
+
   if (me) return <Navigate to="/app" replace />;
   if (entering) return <Entering />;
   if (me === undefined) return <Loading />;
   return (
     <Page title="Sign in" note="For event staff. Teams don't need an account.">
+      {local && <Button className="mb-8" disabled={busy} onClick={openLocal}>Open without signing in</Button>}
       <form
         className="max-w-md"
         onSubmit={(e) => {

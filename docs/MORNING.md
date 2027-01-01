@@ -10,7 +10,7 @@ Citrus Invitational HQ is built and pushed. **It isn't online yet**, because it 
 
 ## Or run it on your computer only
 
-Run `bun install`, then `bun run local`, as the [README](../README.md) shows. Nothing goes online. Then follow steps 1 and 4 to 6 below with the address it prints.
+Run `bun install`, then `bun run local`, as the [README](../README.md) shows. Nothing goes online. It opens with no sign-in and a fake event in it, so skip steps 1 to 4 below and go on with the TV.
 
 ## First steps once it's online
 
