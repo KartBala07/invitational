@@ -2,7 +2,7 @@
 import { v } from "convex/values";
 import { components } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
-import { env, internalMutation, query, type MutationCtx } from "./_generated/server";
+import { env, internalMutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
 import { getStaff } from "./access";
 import { staffMutation } from "./auth";
 import { fail } from "./invLib/errors";
@@ -33,20 +33,32 @@ const NO_KEY = "Accounts can't be created yet: the encryption key isn't set up."
 
 export const me = query({
   args: {},
-  returns: v.union(v.null(), v.object({ id: v.id("invUsers"), name: v.string(), role: vRole })),
+  returns: v.union(v.null(), v.object({
+    id: v.id("invUsers"), name: v.string(), role: vRole, signsInWith: v.union(v.literal("email"), v.literal("code")),
+  })),
   handler: async (ctx) => {
     const user = await getStaff(ctx);
-    return user && { id: user._id, name: user.name, role: user.role };
+    return user && { id: user._id, name: user.name, role: user.role, signsInWith: user.emailHash ? "email" as const : "code" as const };
   },
 });
 
-/** Whether the first owner can still be created. */
+/** Spaces at the ends don't count towards the length, because they are ignored when comparing. */
+const setupCode = () => (env.SETUP_CODE ?? "").trim();
+
+/** Whether the first owner can still be created, and which setting is missing if not. Never returns a value of one. */
 export const setupState = query({
   args: {},
-  returns: v.object({ open: v.boolean(), ready: v.boolean() }),
+  returns: v.object({
+    open: v.boolean(), ready: v.boolean(), missing: v.optional(v.array(v.union(v.literal("SETUP_CODE"), v.literal("DATA_KEY")))),
+  }),
   handler: async (ctx) => {
     const open = (await ctx.db.query("invSetup").first()) === null;
-    return { open, ready: open && encryptionReady() && (env.SETUP_CODE ?? "").length >= MIN_SETUP_CODE };
+    if (!open) return { open, ready: false };
+    const missing = [
+      ...(setupCode().length >= MIN_SETUP_CODE ? [] : ["SETUP_CODE" as const]),
+      ...(encryptionReady() ? [] : ["DATA_KEY" as const]),
+    ];
+    return { open, ready: missing.length === 0, missing };
   },
 });
 
@@ -108,9 +120,9 @@ export const createFirstOwner = staffMutation({
   handler: async (ctx, args) => {
     if (await ctx.db.query("invSetup").first()) return no("Setup is finished. Sign in, or ask an owner for an invite.");
     if (!(await limits.limit(ctx, "setupOverall")).ok) return no(SETUP_FAILED);
-    const expected = env.SETUP_CODE ?? "";
+    const expected = setupCode();
     if (expected.length < MIN_SETUP_CODE) return no("Setup isn't ready: SETUP_CODE is missing or shorter than 20 characters.");
-    if (args.setupCode.length > 500 || !(await sameSecret(args.setupCode.trim(), expected.trim()))) return no(SETUP_FAILED);
+    if (args.setupCode.length > 500 || !(await sameSecret(args.setupCode.trim(), expected))) return no(SETUP_FAILED);
     const account = await prepareAccount(ctx, args, "owner");
     if (!account.ok) return no(account.message);
     const tokens = await ctx.convexAuth.completeSignUp({ profile: account.value, authenticatedBy: components.authPassword });
@@ -130,14 +142,23 @@ async function scrambleDecoy(ctx: MutationCtx) {
   });
 }
 
-/** What an invite is for, so the page can greet the person. Reveals nothing without the token. */
-async function usableInvite(ctx: Pick<MutationCtx, "db">, token: string): Promise<Doc<"invInvites"> | null> {
+async function usableInvite(ctx: Pick<QueryCtx, "db">, token: string): Promise<Doc<"invInvites"> | null> {
   if (!looksLikeToken(token)) return null;
   const tokenHash = await hashToken("invite", token);
   const invite = await ctx.db.query("invInvites").withIndex("by_tokenHash", (q) => q.eq("tokenHash", tokenHash)).unique();
   if (!invite || invite.usedAt !== undefined || invite.revokedAt !== undefined || invite.expiresAt <= Date.now()) return null;
   return invite;
 }
+
+/** What an invite is for, so the page can greet the person. Public: it takes the 256-bit token to learn anything. */
+export const inviteInfo = query({
+  args: { token: v.string() },
+  returns: v.union(v.null(), v.object({ name: v.string(), role: vRole })),
+  handler: async (ctx, { token }) => {
+    const invite = await usableInvite(ctx, token);
+    return invite && { name: invite.name, role: invite.role };
+  },
+});
 
 export const acceptInvite = staffMutation({
   args: { token: v.string(), name: v.string(), email: v.string(), password: v.string() },
@@ -172,7 +193,11 @@ export const signIn = staffMutation({
       return no(SIGN_IN_FAILED);
     }
     const check = await ctx.runMutation(components.authPassword.public.verifyPassword, { userId: user._id, password: args.password });
-    if (!check.success) return no(SIGN_IN_FAILED);
+    if (!check.success) {
+      // These answers come back before any hashing. Without this, a quick "no" would mean the email has an account.
+      if (check.userError.error !== "INVALID_CREDENTIALS") await scrambleDecoy(ctx);
+      return no(SIGN_IN_FAILED);
+    }
     const tokens = await ctx.convexAuth.completeSignIn({ userId: user._id, profile: {}, authenticatedBy: components.authPassword });
     return { status: "complete" as const, tokens };
   },
