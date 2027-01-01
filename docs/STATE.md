@@ -3,7 +3,7 @@
 - **Step 2: builders running.** A accounts, B queue, C TV, D teams and check-in, E event day, F delivery. Each works in `/home/user/wt/<letter>` on branch `build/<letter>`.
 - Pushing works: public `KartBala07/invitational`, branch `main`, no pull request.
 - An hourly check-in, "Keep building Invitational HQ", restarts this session if it stops. Turn it off when everything is finished.
-- Local Convex backend: building from public source in `/home/user/get-convex/convex-backend`, output `target/release/convex-local-backend`. Needed for the browser tests in step 4.
+- Local Convex backend: works, built from public source. Start it with `be/start.sh` and run the CLI with `be/cx.sh` in the session scratchpad. The foundation deploys to it.
 
 ## Exact next action
 
@@ -14,5 +14,5 @@
 
 ## Needs Bala
 
-- GitHub secrets `CONVEX_DEPLOY_KEY` (a separate Convex project, not a team app's) and `SETUP_CODE`.
+- GitHub secrets `CONVEX_DEPLOY_KEY` and `SETUP_CODE`. Checked on 2027-01-01: both missing. Bala will add them in the morning. Bala sent the address `tacit-moose-283`, and hasn't said yet whether it is a project just for this app, so confirm that before deploying to it.
 - Team beta data: Mike's OK and a read-only way in.
