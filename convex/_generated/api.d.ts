@@ -22,6 +22,8 @@ import type * as invHealth from "../invHealth.js";
 import type * as invHistoryLog from "../invHistoryLog.js";
 import type * as invIssues from "../invIssues.js";
 import type * as invLib_board from "../invLib/board.js";
+import type * as invLib_contacts from "../invLib/contacts.js";
+import type * as invLib_csv from "../invLib/csv.js";
 import type * as invLib_errors from "../invLib/errors.js";
 import type * as invLib_fieldCrypto from "../invLib/fieldCrypto.js";
 import type * as invLib_headers from "../invLib/headers.js";
@@ -67,6 +69,8 @@ declare const fullApi: ApiFromModules<{
   invHistoryLog: typeof invHistoryLog;
   invIssues: typeof invIssues;
   "invLib/board": typeof invLib_board;
+  "invLib/contacts": typeof invLib_contacts;
+  "invLib/csv": typeof invLib_csv;
   "invLib/errors": typeof invLib_errors;
   "invLib/fieldCrypto": typeof invLib_fieldCrypto;
   "invLib/headers": typeof invLib_headers;
