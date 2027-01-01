@@ -192,7 +192,7 @@ describe("CSV", () => {
     expect(await org.mutation(api.invTeams.importTeams, { csv, check })).toEqual({ added: 500, changed: 0 });
     expect((await org.mutation(api.invTeams.exportCsv, {})).count).toBe(500);
     expect(await teams(t)).toHaveLength(500);
-  });
+  }, 30_000); // The simulated database reads the whole table for every lookup, which is slow on a busy machine.
 });
 
 describe("who can see what", () => {
