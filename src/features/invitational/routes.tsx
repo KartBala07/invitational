@@ -31,7 +31,6 @@ const VolunteersPage = lazy(() => import("./eventday/VolunteersPage"));
 export function InvitationalRoutes() {
   return (
     <Suspense fallback={<Loading />}>
-      <ConnectionNote />
       <Routes>
         <Route path="/" element={<EventPage />} />
         <Route path="/register" element={<RegisterPage />} />
@@ -60,6 +59,7 @@ export function InvitationalRoutes() {
         </Route>
         <Route path="*" element={<Page title="Page not found"><a className="underline" href="/">Go to the event page</a></Page>} />
       </Routes>
+      <ConnectionNote />
     </Suspense>
   );
 }
