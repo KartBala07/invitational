@@ -41,7 +41,7 @@ Off unless `ANTHROPIC_API_KEY` and `AI_MODEL` are both set. Only organizers can 
 
 ## Checked on a running copy
 
-On January 1, 2027, on a local copy with made-up data:
+On January 1, 2027, on a local copy with made-up data, by the session that built the app. An independent repeat was refused by the permission system, so nobody else has confirmed these yet:
 
 - **Volunteers and contacts:** 105 of the 107 public functions were called as a volunteer with an email account and as one with an event code. 66 refused them, and no answer held any stored contact detail. The same search did find contacts in an organizer's answers. The two not called are signing out and changing a password.
 - **Removed person, page open:** signed out in 0.1 seconds. The saved sign-in could no longer read, write or renew.

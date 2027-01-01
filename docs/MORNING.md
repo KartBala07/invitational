@@ -36,7 +36,7 @@ Step 6 matters most. Nobody has tried a real phone camera yet.
 
 ## The 10 "done" items
 
-Checked from a fresh copy of commit `f249f63` by an agent that didn't build the app. Install, lint, type check, 648 tests and build all passed. Only documents have changed since. **All 10 items passed.** Items 6 and 7 were finished later, after you approved the live security checks.
+Checked from a fresh copy of commit `f249f63` by an agent that didn't build the app. Install, lint, type check, 648 tests and build all passed. Only documents have changed since. **All 10 items passed, but not all were checked independently.** The live checks for item 6 and the volunteer part of item 7 were run later, after you approved them, by the same Claude session that built the app. The independent agent tried to repeat them, but the permission system refused. For those parts it confirmed only the automated tests.
 
 | # | Item | Result | Proof |
 |---|---|---|---|
