@@ -5,7 +5,7 @@ Citrus Invitational HQ is built and pushed. **It isn't online yet**, because it 
 ## Needs Bala
 
 1. **Put it online.** Follow [DEPLOY.md](DEPLOY.md), steps 1 to 4. You add `CONVEX_DEPLOY_KEY` and `SETUP_CODE` to GitHub, then start the Deploy workflow. Use a new, empty Convex project. If `tacit-moose-283` was made only for this app, it's fine.
-2. **Three security checks on the running app.** The permission system blocked them overnight, so nobody ran them live. Automated tests cover the same rules and pass. Say yes or no to running them on a local copy with made-up data:
+2. **Three security checks on the running app.** The permission system blocked them overnight, so nobody ran them live. Automated tests cover parts of them and pass. Say yes or no to running them on a local copy with made-up data:
    - search everything a queuer can read for contact details
    - remove a person while their page is open
    - replace the QR code and unpair a TV, then try the old ones
@@ -49,4 +49,5 @@ Steps 6 and 10 matter most. Nobody has tried a real phone camera, and the live t
 - At very large text on a very narrow phone, Teams, a team's page and TVs scroll sideways.
 - Long announcements are small on the TV.
 - The demo looks slightly wrong if you load it between 12:00 and 12:02 AM.
+- The security tester's final report claimed more than it had tested, so its commands were checked and the overstated parts were run again. They passed. Still not tried on the running app: changing someone's role while they're signed in, changing a password, and the limits on check-in, registration and TV pairing. Automated tests cover some of this.
 - Not tried: a real phone, a real TV, a real screen reader, or the live site.

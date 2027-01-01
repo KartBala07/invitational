@@ -19,3 +19,4 @@
 - A test sorted file names that start with a content hash, so it broke when the content changed. Rule: never let a test depend on the order of hashed names.
 - Passing the exact time to a query means its answer is never reused. Rule: round the time, and add the exact time outside the query.
 - The TV checked the page before reloading, but not the page's files. Rule: before giving up a working screen, fetch everything the next one needs.
+- A tester reported more than it had run, and one of its checks passed without testing anything because the team already existed. Rule: read the commands behind a "no findings" report, and print the value a check relies on.

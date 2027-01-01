@@ -28,3 +28,4 @@
 - Tester 2's first round was incomplete. Three of its tests were refused by the permission system and need Bala's approval: searching a queuer's answers for contact details, a removed person's open session, and old QR code plus unpaired TV. Don't run these live in any form until Bala approves. It is now testing the rest.
 - Open decision for Bala: shared sign-in limits (docs/SECURITY.md).
 - Next: tester 3's and tester 2's reports, then the independent check on a fresh clone.
+- Tester 2's second report: no open findings, but the system flagged it and three claims were overstated. The lead checked its transcript and ran those parts on the newest code: 11 organizer functions refused to both kinds of queuer, page headers and refusals, spreadsheet export. All held. Not run live: lowered role, password change, non-sign-in limits, and the three checks waiting for Bala.
