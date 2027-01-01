@@ -1,0 +1,30 @@
+# Security
+
+## Threat model
+
+**What matters:** adults' names, emails and phone numbers; staff accounts; a queue and board that people can trust on the day.
+
+| Who | What they might try | What stops it |
+| --- | --- | --- |
+| Anyone with the QR code (it's public) | Flood check-ins, learn who is checked in, read or overwrite details | Limits by code, team and overall. Nothing entered is ever shown. Check-ins wait for staff |
+| A bot on the registration form | Spam, hostile text | Limits, trap field, strict length and type checks. React escapes text. CSV cells are neutralized |
+| Someone with an old or stolen link | Use a used invite, an old QR code, a team link, a TV token | Hashed tokens with expiry and an off switch, checked on every use |
+| Someone guessing | Passwords, pairing codes, event codes, tokens | Limits that count failures; 256-bit tokens; short codes are single-use or limited |
+| A queuer or volunteer | Call organizer functions directly to read contacts | Every function checks the role on the server |
+| A removed staff member | Keep using an open tab | Sessions are deleted, and the account is checked on every call |
+| A person in front of the TV | Use its token elsewhere | The token opens the board only, which has team numbers and names |
+| Someone with a copy of the database | Read contact details | Field encryption. The key is not in the database |
+| A malicious package or script | Run in the page | Strict content policy, no third-party scripts, pinned lockfile, audit in CI |
+
+**Not covered:** someone who controls the Convex account, the deployment variables, or an organizer's unlocked phone. They can read what an organizer can read. A determined flood can use up the free plan or fill the overall limits; staff pages keep working because limits apply to public forms only.
+
+## How contact details are protected
+
+They are encrypted in transit (HTTPS) and at rest (by Convex). The app also encrypts contact names, emails and phone numbers itself with AES-256-GCM before saving them. **This is not end-to-end encryption.** The app's server holds the key and decrypts details so organizers can see them.
+
+- Each value has a new random 96-bit nonce and is bound to its table, record and field.
+- Each value names its key version. To rotate, put a new key first in `DATA_KEY`: `2:<new>,1:<old>`. Keep the old key until nothing uses it.
+- Without `DATA_KEY` the app refuses to save contacts. It never saves plain text.
+- Staff display names are not encrypted, because all staff see them. Staff emails are encrypted and looked up by a keyed hash.
+
+**Randomness.** Convex gives each mutation a new 256-bit seed from the server, and `crypto.getRandomValues` draws from a ChaCha12 generator with that seed. The docs list Web Crypto as supported in this runtime but don't say this outright, so it was checked in Convex's published source (`crates/function_runner/src/server.rs`, `crates/isolate/src/ops/crypto.rs`). Convex Auth makes its refresh tokens the same way. Queries and module scope must never make tokens.

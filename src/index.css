@@ -1,0 +1,83 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "./shadcn.css";
+
+@custom-variant dark (@media (prefers-color-scheme: dark));
+
+@theme inline {
+    --color-attention: var(--attention);
+    --color-attention-bg: var(--attention-bg);
+    --color-alliance-red: var(--alliance-red);
+    --color-alliance-blue: var(--alliance-blue);
+    --font-heading: var(--font-sans);
+    --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --color-ring: var(--ring);
+    --color-input: var(--input);
+    --color-border: var(--border);
+    --color-destructive: var(--destructive);
+    --color-accent-foreground: var(--accent-foreground);
+    --color-accent: var(--accent);
+    --color-muted-foreground: var(--muted-foreground);
+    --color-muted: var(--muted);
+    --color-secondary-foreground: var(--secondary-foreground);
+    --color-secondary: var(--secondary);
+    --color-primary-foreground: var(--primary-foreground);
+    --color-primary: var(--primary);
+    --color-popover-foreground: var(--popover-foreground);
+    --color-popover: var(--popover);
+    --color-card-foreground: var(--card-foreground);
+    --color-card: var(--card);
+    --color-foreground: var(--foreground);
+    --color-background: var(--background);
+    --radius-sm: calc(var(--radius) * 0.6);
+    --radius-md: calc(var(--radius) * 0.8);
+    --radius-lg: var(--radius);
+    --radius-xl: calc(var(--radius) * 1.4);
+    --radius-2xl: calc(var(--radius) * 1.8);
+    --radius-3xl: calc(var(--radius) * 2.2);
+    --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+/* Citrus: plain paper, thin lines, one orange. Contrast is checked in tests/contrast.test.ts. */
+:root {
+  color-scheme: light dark;
+  --radius: 0.5rem;
+  --background: #ffffff; --foreground: #1c1917;
+  --card: #ffffff; --card-foreground: #1c1917;
+  --popover: #ffffff; --popover-foreground: #1c1917;
+  --primary: #b93a08; --primary-foreground: #ffffff;
+  --secondary: #f5f5f4; --secondary-foreground: #1c1917;
+  --muted: #f5f5f4; --muted-foreground: #57534e;
+  --accent: #f5f5f4; --accent-foreground: #1c1917;
+  --destructive: #b91c1c;
+  --border: #d6d3d1; --input: #8a837d; --ring: #b93a08;
+  --attention: #9a3412; --attention-bg: #fff3ea;
+  --alliance-red: #b91c1c; --alliance-blue: #1d4ed8;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #171412; --foreground: #f5f5f4;
+    --card: #171412; --card-foreground: #f5f5f4;
+    --popover: #211d1a; --popover-foreground: #f5f5f4;
+    --primary: #fb923c; --primary-foreground: #1c1917;
+    --secondary: #2a2522; --secondary-foreground: #f5f5f4;
+    --muted: #2a2522; --muted-foreground: #b5aea8;
+    --accent: #2a2522; --accent-foreground: #f5f5f4;
+    --destructive: #fca5a5;
+    --border: #453e39; --input: #8a817a; --ring: #fb923c;
+    --attention: #fdba74; --attention-bg: #33200f;
+    --alliance-red: #fca5a5; --alliance-blue: #93c5fd;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+    }
+  body {
+    @apply bg-background text-foreground;
+    }
+  html {
+    @apply font-sans;
+    }
+}
