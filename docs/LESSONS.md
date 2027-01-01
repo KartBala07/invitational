@@ -22,3 +22,4 @@
 - A tester reported more than it had run, and one of its checks passed without testing anything because the team already existed. Rule: read the commands behind a "no findings" report, and print the value a check relies on.
 - Pages loaded on demand went blank when their file was missing after an update. Rule: every lazy page needs an error screen with a way forward.
 - The caching rule knew only Vite's file names, so the TV's files were fetched again at every reload. Rule: test the cache header with a real name from each build.
+- A browser check of a network failure passed because the cut never happened. Rule: log the failure you simulate, and check the log before believing the pass.

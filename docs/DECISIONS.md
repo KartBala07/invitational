@@ -18,3 +18,4 @@
 - Chose: one app-wide tap guard and one focus keeper (not a fix per button), because every list had the same problem.
 - Chose: darker box borders and focus ring than the team's theme (not its exact values), because the theme's reach only 1.3:1 and boxes need 3:1 to be seen.
 - Chose: the queue remembers played matches, worked out from the steps (not a flag on each match), so Undo can never leave it wrong.
+- Chose: the TV fetches a new version at its own address (`/tv?v=<build>`, kept 60 seconds) and then goes to that address (not `location.reload()`), because a reload always asks the network again and three patches to it still left a way to lose the board.
