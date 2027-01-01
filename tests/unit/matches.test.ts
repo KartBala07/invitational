@@ -57,3 +57,13 @@ describe("problems, in words, with line numbers", () => {
     expect(read(lines(300, 9999))).toMatchObject({ problems: { length: 50 }, more: 250 });
   });
 });
+
+test.each(["R1", "R1M1", "Blue 1", "Team-A"])("a first match called %s isn't mistaken for a heading", (label) => {
+  const accepted = new Set([9980, 9981, 9982, 9983, 9984, 9985]);
+  const found = readMatches(`${label}, 9980, 9981, 9982, 9983, 9984, 9985\n2, 9985, 9984, 9983, 9982, 9981, 9980`, accepted);
+  // Saved, or reported with its line number. Never dropped in silence.
+  expect(found.matches.length === 2 || found.problems.some((p) => p.line === 1)).toBe(true);
+  for (const heading of ["Match,Red 1,Red 2,Red 3,Blue 1,Blue 2,Blue 3", "match r1 r2 r3 b1 b2 b3", "Match Red 1 Red 2 Red 3 Blue 1 Blue 2 Blue 3"]) {
+    expect(readMatches(`${heading}\n1, 9980, 9981, 9982, 9983, 9984, 9985`, accepted)).toMatchObject({ problems: [], matches: [{ label: "1" }] });
+  }
+});

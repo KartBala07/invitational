@@ -3,7 +3,7 @@ import type { FunctionReturnType } from "convex/server";
 import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { api } from "../../../../convex/_generated/api";
-import { clock, inputToMinutes, longDate, minutesToClock, minutesToInput } from "../shared/time";
+import { clock, inputToEnd, inputToMinutes, longDate, minutesToClock, minutesToInput } from "../shared/time";
 import { Confirm, Empty, Field, Loading, Notice, Page, Row, Rows, Section, Status } from "../shared/ui";
 import { useAct } from "../shared/useAct";
 import { useLast, useMinute } from "./parts";
@@ -112,11 +112,14 @@ function BlockForm({ block, onClose }: { block?: Block; onClose: () => void }) {
   const add = useMutation(api.invSchedule.add);
   const edit = useMutation(api.invSchedule.edit);
   const { act, busy, error, setError } = useAct();
-  const [title, setTitle] = useState(block?.title ?? "");
-  const [startsAt, setStartsAt] = useState(block ? minutesToInput(block.plannedStartMin) : "");
-  const [length, setLength] = useState(String(block?.lengthMin ?? 30));
-  const [shortest, setShortest] = useState(block ? String(block.shortestMin) : "");
-  const [mustEnd, setMustEnd] = useState(typeof block?.mustEndMin === "number" ? minutesToInput(block.mustEndMin) : "");
+  // Only boxes someone typed in. The rest follow what's saved, and only these are sent.
+  const [typed, setTyped] = useState<{ title?: string; startsAt?: string; length?: string; shortest?: string; mustEnd?: string }>({});
+  const set = (change: typeof typed) => setTyped((now) => ({ ...now, ...change }));
+  const title = typed.title ?? block?.title ?? "";
+  const startsAt = typed.startsAt ?? (block ? minutesToInput(block.plannedStartMin) : "");
+  const length = typed.length ?? String(block?.lengthMin ?? 30);
+  const shortest = typed.shortest ?? (block ? String(block.shortestMin) : "");
+  const mustEnd = typed.mustEnd ?? (typeof block?.mustEndMin === "number" ? minutesToInput(block.mustEndMin) : "");
 
   const save = async (e: FormEvent) => {
     e.preventDefault();
@@ -124,21 +127,28 @@ function BlockForm({ block, onClose }: { block?: Block; onClose: () => void }) {
     if (plannedStartMin === null) { setError("Choose a start time."); return; }
     const fields = {
       title, plannedStartMin, lengthMin: Number(length), shortestMin: Number(shortest.trim() === "" ? length : shortest),
-      mustEndMin: inputToMinutes(mustEnd) ?? undefined,
+      mustEndMin: inputToEnd(mustEnd) ?? undefined,
+    };
+    const changes = {
+      ...(typed.title === undefined ? {} : { title }),
+      ...(typed.startsAt === undefined ? {} : { plannedStartMin }),
+      ...(typed.length === undefined ? {} : { lengthMin: fields.lengthMin }),
+      ...(typed.shortest === undefined ? {} : { shortestMin: fields.shortestMin }),
+      ...(typed.mustEnd === undefined ? {} : { mustEndMin: fields.mustEndMin ?? null }),
     };
     const saved = await act(async () => {
-      if (block) await edit({ blockId: block.id, fields }); else await add(fields);
+      if (block) await edit({ blockId: block.id, fields: changes }); else await add(fields);
       return true;
     });
     if (saved) onClose();
   };
   return (
     <form className="max-w-md pt-3" onSubmit={(e) => void save(e)}>
-      <Field label="Name" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={80} required autoFocus />
-      <Field label="Planned start" type="time" value={startsAt} onChange={(e) => setStartsAt(e.target.value)} required hint="Blocks are listed in time order." />
-      <Field label="Length in minutes" type="number" inputMode="numeric" min={1} max={720} value={length} onChange={(e) => setLength(e.target.value)} required />
-      <Field label="Shortest length in minutes (optional)" type="number" inputMode="numeric" min={1} max={720} value={shortest} onChange={(e) => setShortest(e.target.value)} hint="How short it could be if the day runs late. Leave empty if it can't be shorter." />
-      <Field label="Must end by (optional)" type="time" value={mustEnd} onChange={(e) => setMustEnd(e.target.value)} />
+      <Field label="Name" value={title} onChange={(e) => set({ title: e.target.value })} maxLength={80} required autoFocus />
+      <Field label="Planned start" type="time" value={startsAt} onChange={(e) => set({ startsAt: e.target.value })} required hint="Blocks are listed in time order." />
+      <Field label="Length in minutes" type="number" inputMode="numeric" min={1} max={720} value={length} onChange={(e) => set({ length: e.target.value })} required />
+      <Field label="Shortest length in minutes (optional)" type="number" inputMode="numeric" min={1} max={720} value={shortest} onChange={(e) => set({ shortest: e.target.value })} hint="How short it could be if the day runs late. Leave empty if it can't be shorter." />
+      <Field label="Must end by (optional)" type="time" value={mustEnd} onChange={(e) => set({ mustEnd: e.target.value })} />
       <Notice>{error}</Notice>
       <div className="flex gap-2">
         <Button type="submit" disabled={busy}>{busy ? "Saving…" : block ? "Save block" : "Add block"}</Button>

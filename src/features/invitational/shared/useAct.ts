@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState } from "react";
 import { messageFor } from "./errors";
+import { noteSaved } from "./tapGuard";
 
 /**
  * Run a server call from a button or form. Ignores a second tap while the first
@@ -20,6 +21,7 @@ export function useAct() {
       setError(messageFor(e));
       return undefined;
     } finally {
+      noteSaved();
       running.current = false;
       setBusy(false);
     }

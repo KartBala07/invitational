@@ -183,7 +183,7 @@ function ListSection({ list: { matches, firstOpen } }: { list: List }) {
         {matches.map((m) => (
           <Row key={m.id}>
             {open === m.id ? (
-              <MatchForm start={m} action="Save match" onClose={close} onSave={(values) => edit({ id: m.id, ...values })} />
+              <MatchForm start={m} action="Save match" onClose={close} onSave={(_, changes) => edit({ id: m.id, ...changes })} />
             ) : (
               <>
                 <Teams match={m} />

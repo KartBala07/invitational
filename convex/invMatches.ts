@@ -146,15 +146,23 @@ export const add = mutation({
 });
 
 export const edit = mutation({
-  args: { id: v.id("invMatches"), ...matchArgs },
+  args: {
+    id: v.id("invMatches"), label: v.optional(v.string()),
+    /** The six places, red then blue. Null leaves that place as it is, so two people can fix different ones. */
+    teams: v.optional(v.array(v.union(v.number(), v.null()))),
+  },
   returns: v.null(),
-  handler: async (ctx, { id, ...input }) => {
+  handler: async (ctx, { id, label, teams: typed }) => {
     const me = await requireOrganizer(ctx);
     const current = await ctx.db.get("invMatches", id);
     if (!current) fail("NOT_FOUND", "That match isn't on the list any more.");
     if (!(await progress(ctx)).canEdit(current)) {
       fail("CONFLICT", `${matchName(current.label)} can't be changed, because it's queuing, on the field or already played.`);
     }
+    const old = [...current.red, ...current.blue];
+    if (typed && typed.length !== old.length) fail("INVALID", "A match needs three red teams and three blue teams.");
+    const all = old.map((n, i) => typed?.[i] ?? n);
+    const input = { label: label ?? current.label, red: all.slice(0, 3), blue: all.slice(3) };
     const match = await checked(ctx, input, (await allMatches(ctx)).filter((m) => m._id !== id));
     const teams = [...match.red, ...match.blue];
     await ctx.db.patch("invMatches", id, { ...match, here: current.here.filter((n) => teams.includes(n)) });

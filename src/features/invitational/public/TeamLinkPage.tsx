@@ -15,16 +15,19 @@ function DetailsForm({ token, team }: { token: string; team: Team }) {
   const save = useMutation(api.invTeamLinks.save);
   const { act, busy, error, setError } = useAct();
   const [saved, setSaved] = useState(false);
-  const [form, setForm] = useState({
+  // Only boxes someone typed in. The rest follow what's saved, and only these are sent.
+  const [typed, setTyped] = useState<{ name?: string; headcount?: string; needs?: string; contactName?: string; contactEmail?: string; contactPhone?: string }>({});
+  const form = {
     name: team.name, headcount: String(team.headcount ?? ""), needs: team.needs,
-    contactName: team.contactName, contactEmail: team.contactEmail, contactPhone: team.contactPhone,
-  });
-  const set = (change: Partial<typeof form>) => { setSaved(false); setForm((now) => ({ ...now, ...change })); };
+    contactName: team.contactName, contactEmail: team.contactEmail, contactPhone: team.contactPhone, ...typed,
+  };
+  const set = (change: typeof typed) => { setSaved(false); setTyped((now) => ({ ...now, ...change })); };
   const send = async (e: FormEvent) => {
     e.preventDefault();
-    const answer = await act(() => save({ ...form, token, headcount: Number(form.headcount) }));
+    const { headcount, ...rest } = typed;
+    const answer = await act(() => save({ ...rest, token, ...(headcount === undefined ? {} : { headcount: Number(headcount) }) }));
     if (answer?.status === "error") setError(answer.message);
-    else if (answer) setSaved(true);
+    else if (answer) { setTyped({}); setSaved(true); }
   };
   return (
     <form className="max-w-md" onSubmit={(e) => void send(e)}>

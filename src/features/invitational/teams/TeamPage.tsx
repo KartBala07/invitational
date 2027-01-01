@@ -135,11 +135,13 @@ function Details({ team }: { team: Team }) {
 function ContactForm({ team, main, onClose }: { team: Team; main: Contact | undefined; onClose: () => void }) {
   const setContact = useMutation(api.invTeams.setContact);
   const { act, busy, error } = useAct();
-  const [form, setForm] = useState({ contactName: main?.name ?? "", contactEmail: main?.email ?? "", contactPhone: main?.phone ?? "" });
-  const set = (change: Partial<typeof form>) => setForm((now) => ({ ...now, ...change }));
+  // Only boxes someone typed in. The rest follow what's saved, and only these are sent.
+  const [typed, setTyped] = useState<{ contactName?: string; contactEmail?: string; contactPhone?: string }>({});
+  const form = { contactName: main?.name ?? "", contactEmail: main?.email ?? "", contactPhone: main?.phone ?? "", ...typed };
+  const set = (change: typeof typed) => setTyped((now) => ({ ...now, ...change }));
   const send = async (e: FormEvent) => {
     e.preventDefault();
-    if ((await act(() => setContact({ teamId: team.id, ...form }))) !== undefined) onClose();
+    if ((await act(() => setContact({ teamId: team.id, ...typed }))) !== undefined) onClose();
   };
   return (
     <form className="max-w-md pt-4" onSubmit={(e) => void send(e)}>

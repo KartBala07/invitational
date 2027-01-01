@@ -5,7 +5,7 @@ import { mutation, query, type MutationCtx, type QueryCtx } from "./_generated/s
 import { requireOrganizer } from "./access";
 import { teamList } from "./invAnnouncements";
 import { expiry, getEvent } from "./invEvent";
-import { cleanContact, readContact, replaceMainContact, teamContacts } from "./invLib/contacts";
+import { mergeContact, readContact, replaceMainContact, teamContacts } from "./invLib/contacts";
 import { fail } from "./invLib/errors";
 import { encryptionReady } from "./invLib/fieldCrypto";
 import { logHistory } from "./invLib/history";
@@ -106,11 +106,11 @@ export const news = query({
   handler: async (ctx, { token }) => ((await openLink(ctx, token)) ? await teamList(ctx) : []),
 });
 
-/** Public, through the private link: save the team's own details. Returns failures so limits still count. */
+/** Public, through the private link: save what the team changed, and leave the rest alone. Returns failures so limits still count. */
 export const save = mutation({
   args: {
-    token: v.string(), name: v.string(), headcount: v.number(), needs: v.string(),
-    contactName: v.string(), contactEmail: v.string(), contactPhone: v.string(),
+    token: v.string(), name: v.optional(v.string()), headcount: v.optional(v.number()), needs: v.optional(v.string()),
+    contactName: v.optional(v.string()), contactEmail: v.optional(v.string()), contactPhone: v.optional(v.string()),
   },
   returns: v.union(v.object({ status: v.literal("done") }), v.object({ status: v.literal("error"), message: v.string() })),
   handler: async (ctx, args) => {
@@ -123,18 +123,20 @@ export const save = mutation({
     const { link, team } = open;
     if (!(await limits.limit(ctx, "teamLinkPerLink", { key: link._id })).ok) return error("That's a lot of changes at once. Wait a minute and try again.");
 
-    const name = cleanTeamName(args.name);
+    const name = cleanTeamName(args.name ?? team.name);
     if (!name.ok) return error(name.message);
-    const headcount = cleanHeadcount(args.headcount);
+    const headcount = args.headcount === undefined ? { ok: true as const, value: team.headcount } : cleanHeadcount(args.headcount);
     if (!headcount.ok) return error(headcount.message);
-    const needs = cleanNeeds(args.needs);
+    const needs = cleanNeeds(args.needs ?? team.needs ?? "");
     if (!needs.ok) return error(needs.message);
-    const contact = cleanContact({ name: args.contactName, email: args.contactEmail, phone: args.contactPhone }, "either");
-    if (!contact.ok) return error(contact.message);
+    const contactTyped = args.contactName !== undefined || args.contactEmail !== undefined || args.contactPhone !== undefined;
+    const [main] = await teamContacts(ctx, team._id);
+    const contact = contactTyped ? await mergeContact(main && main.source !== "checkin" ? main : undefined, args) : null;
+    if (contact && !contact.ok) return error(contact.message);
     if (!encryptionReady()) return error("Changes can't be saved yet. Please try again later.");
 
     await ctx.db.patch("invTeams", team._id, { name: name.value, headcount: headcount.value, needs: needs.value || undefined });
-    await replaceMainContact(ctx, team._id, contact.value, "team");
+    if (contact) await replaceMainContact(ctx, team._id, contact.value, "team");
     await logHistory(ctx, "public", "The team changed its own details", `Team ${team.number}`);
     return { status: "done" as const };
   },

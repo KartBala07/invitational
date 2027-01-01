@@ -9,7 +9,7 @@ import { MAX_MATCHES, matchName } from "./invLib/matches";
 import * as rules from "./invLib/queue";
 
 type Ctx = QueryCtx | MutationCtx;
-export type Queue = rules.QueueState & { version: number };
+export type Queue = rules.QueueState & { version: number; played: number[] };
 
 /** More than a 300-match day needs, so a whole day can be undone. */
 export const MAX_STEPS = 400;
@@ -18,15 +18,17 @@ const findQueue = (ctx: Ctx) => ctx.db.query("invQueue").withIndex("by_key", (q)
 
 export async function getQueue(ctx: Ctx): Promise<Queue> {
   const row = await findQueue(ctx);
-  return { version: row?.version ?? 0, onField: row?.onField, queuing: row?.queuing, finished: row?.finished ?? false };
+  return { version: row?.version ?? 0, onField: row?.onField, queuing: row?.queuing, finished: row?.finished ?? false, played: row?.played ?? [] };
 }
 
-/** Save the queue under a new version. Phones still showing the old one can't change it. */
-export async function saveQueue(ctx: MutationCtx, state: rules.QueueState): Promise<number> {
+/** Save the queue under a new version. Phones still showing the old one can't change it. Save or delete the step first. */
+export async function saveQueue(ctx: MutationCtx, state: rules.QueueState, newVersion?: number): Promise<number> {
   const row = await findQueue(ctx);
-  const version = (row?.version ?? 0) + 1;
+  const version = newVersion ?? (row?.version ?? 0) + 1;
+  const steps = await ctx.db.query("invQueueSteps").withIndex("by_version").take(MAX_STEPS + 50);
+  const played = [...rules.playedOrders(state, steps.map((s) => s.before))];
   // Named one by one: a missing field must clear the saved one.
-  const value = { version, onField: state.onField, queuing: state.queuing, finished: state.finished, updatedAt: Date.now() };
+  const value = { version, onField: state.onField, queuing: state.queuing, finished: state.finished, played, updatedAt: Date.now() };
   if (row) await ctx.db.patch("invQueue", row._id, value);
   else await ctx.db.insert("invQueue", { key: "queue", ...value });
   return version;
@@ -38,11 +40,11 @@ export const matchAt = (ctx: Ctx, order: number) =>
   ctx.db.query("invMatches").withIndex("by_order", (q) => q.eq("order", order)).unique();
 
 /** The matches to show after the one being queued, soonest first. */
-export async function upcoming(ctx: Ctx, queue: rules.QueueState, count: number): Promise<Doc<"invMatches">[]> {
+export async function upcoming(ctx: Ctx, queue: Queue, count: number): Promise<Doc<"invMatches">[]> {
   if (queue.queuing === undefined && !rules.notStarted(queue)) return [];
   const found: Doc<"invMatches">[] = [];
   for await (const m of ctx.db.query("invMatches").withIndex("by_order", (q) => q.gt("order", queue.queuing ?? 0))) {
-    if (m.skipped) continue;
+    if (m.skipped || m.order === queue.onField || queue.played.includes(m.order)) continue;
     found.push(m);
     if (found.length >= count) break;
   }
@@ -93,10 +95,11 @@ export const state = query({
 /** Every match, for choosing where to jump. Load it only while someone is choosing. */
 export const choices = query({
   args: {},
-  returns: v.array(v.object({ order: v.number(), label: v.string(), skipped: v.boolean() })),
+  returns: v.array(v.object({ order: v.number(), label: v.string(), skipped: v.boolean(), played: v.boolean() })),
   handler: async (ctx) => {
     await requireQueuer(ctx);
-    return (await allMatches(ctx)).map((m) => ({ order: m.order, label: m.label, skipped: m.skipped }));
+    const { played } = await getQueue(ctx);
+    return (await allMatches(ctx)).map((m) => ({ order: m.order, label: m.label, skipped: m.skipped, played: played.includes(m.order) }));
   },
 });
 
@@ -136,16 +139,17 @@ async function takeStep(
   const me = await requireQueuer(ctx);
   const queue = await getQueue(ctx);
   if (queue.version !== seen) return await stale(ctx, queue, me);
-  const step = rule(queue, await allMatches(ctx));
+  const matches = (await allMatches(ctx)).map((m) => ({ order: m.order, skipped: m.skipped, played: queue.played.includes(m.order) }));
+  const step = rule(queue, matches);
   if (!step.ok) return { moved: false, message: step.message, version: queue.version };
 
   await setSkipped(ctx, step.setSkipped);
-  const version = await saveQueue(ctx, step.after);
   await ctx.db.insert("invQueueSteps", {
-    version, action, by: me._id, at: Date.now(),
+    version: queue.version + 1, action, by: me._id, at: Date.now(),
     before: { onField: queue.onField, queuing: queue.queuing, finished: queue.finished },
     ...(step.setSkipped ? { skippedOrder: step.setSkipped.order } : {}),
   });
+  const version = await saveQueue(ctx, step.after);
   const tooOld = await ctx.db.query("invQueueSteps").withIndex("by_version", (q) => q.lte("version", version - MAX_STEPS)).take(50);
   for (const old of tooOld) await ctx.db.delete("invQueueSteps", old._id);
 

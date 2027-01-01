@@ -3,7 +3,7 @@ import type { FunctionReturnType } from "convex/server";
 import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { api } from "../../../../convex/_generated/api";
-import { inputToMinutes, minutesToClock, minutesToInput } from "../shared/time";
+import { inputToEnd, inputToMinutes, minutesToClock, minutesToInput } from "../shared/time";
 import { Confirm, Empty, Field, Loading, Notice, Page, Row, Rows, Section, Status } from "../shared/ui";
 import { useAct } from "../shared/useAct";
 import { Toggle } from "./parts";
@@ -99,30 +99,40 @@ function ShiftForm({ shift, onClose }: { shift?: Shift; onClose: () => void }) {
   const add = useMutation(api.invVolunteers.add);
   const edit = useMutation(api.invVolunteers.edit);
   const { act, busy, error, setError } = useAct();
-  const [title, setTitle] = useState(shift?.title ?? "");
-  const [place, setPlace] = useState(shift?.place ?? "");
-  const [start, setStart] = useState(shift ? minutesToInput(shift.startMin) : "");
-  const [end, setEnd] = useState(shift ? minutesToInput(shift.endMin) : "");
-  const [needed, setNeeded] = useState(String(shift?.needed ?? 1));
+  // Only boxes someone typed in. The rest follow what's saved, and only these are sent.
+  const [typed, setTyped] = useState<{ title?: string; place?: string; start?: string; end?: string; needed?: string }>({});
+  const set = (change: typeof typed) => setTyped((now) => ({ ...now, ...change }));
+  const title = typed.title ?? shift?.title ?? "";
+  const place = typed.place ?? shift?.place ?? "";
+  const start = typed.start ?? (shift ? minutesToInput(shift.startMin) : "");
+  const end = typed.end ?? (shift ? minutesToInput(shift.endMin) : "");
+  const needed = typed.needed ?? String(shift?.needed ?? 1);
   const save = async (e: FormEvent) => {
     e.preventDefault();
     const startMin = inputToMinutes(start);
-    const endMin = inputToMinutes(end);
+    const endMin = inputToEnd(end);
     if (startMin === null || endMin === null) { setError("Choose a start and an end time."); return; }
     const fields = { title, place, startMin, endMin, needed: Number(needed) };
+    const changes = {
+      ...(typed.title === undefined ? {} : { title }),
+      ...(typed.place === undefined ? {} : { place }),
+      ...(typed.start === undefined ? {} : { startMin }),
+      ...(typed.end === undefined ? {} : { endMin }),
+      ...(typed.needed === undefined ? {} : { needed: fields.needed }),
+    };
     const saved = await act(async () => {
-      if (shift) await edit({ shiftId: shift.id, fields }); else await add(fields);
+      if (shift) await edit({ shiftId: shift.id, fields: changes }); else await add(fields);
       return true;
     });
     if (saved) onClose();
   };
   return (
     <form className="max-w-md pt-3" onSubmit={(e) => void save(e)}>
-      <Field label="Job" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={80} required autoFocus />
-      <Field label="Place (optional)" value={place} onChange={(e) => setPlace(e.target.value)} maxLength={80} />
-      <Field label="Starts" type="time" value={start} onChange={(e) => setStart(e.target.value)} required />
-      <Field label="Ends" type="time" value={end} onChange={(e) => setEnd(e.target.value)} required />
-      <Field label="People needed" type="number" inputMode="numeric" min={1} max={50} value={needed} onChange={(e) => setNeeded(e.target.value)} required />
+      <Field label="Job" value={title} onChange={(e) => set({ title: e.target.value })} maxLength={80} required autoFocus />
+      <Field label="Place (optional)" value={place} onChange={(e) => set({ place: e.target.value })} maxLength={80} />
+      <Field label="Starts" type="time" value={start} onChange={(e) => set({ start: e.target.value })} required />
+      <Field label="Ends" type="time" value={end} onChange={(e) => set({ end: e.target.value })} required />
+      <Field label="People needed" type="number" inputMode="numeric" min={1} max={50} value={needed} onChange={(e) => set({ needed: e.target.value })} required />
       <Notice>{error}</Notice>
       <div className="flex gap-2">
         <Button type="submit" disabled={busy}>{busy ? "Saving…" : shift ? "Save shift" : "Add shift"}</Button>

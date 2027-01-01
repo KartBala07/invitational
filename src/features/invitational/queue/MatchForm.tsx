@@ -4,13 +4,19 @@ import { Field, Notice } from "../shared/ui";
 import { useAct } from "../shared/useAct";
 
 export type MatchValues = { label: string; red: number[]; blue: number[] };
+/** What someone typed. Null is a place they left alone. */
+export type MatchChanges = { label?: string; teams?: (number | null)[] };
 
 /** Fields for one match, to add or change it. */
 export function MatchForm({ start, action, children, onSave, onClose }: {
-  start?: MatchValues; action: string; children?: ReactNode; onSave: (values: MatchValues) => Promise<unknown>; onClose: () => void;
+  start?: MatchValues; action: string; children?: ReactNode; onSave: (values: MatchValues, changes: MatchChanges) => Promise<unknown>; onClose: () => void;
 }) {
-  const [label, setLabel] = useState(start?.label ?? "");
-  const [teams, setTeams] = useState(() => (start ? [...start.red, ...start.blue].map(String) : Array<string>(6).fill("")));
+  // Only boxes someone typed in. The rest follow what's saved, so a colleague's fix isn't undone.
+  const [typedLabel, setLabel] = useState<string>();
+  const [typed, setTyped] = useState<(string | null)[]>(() => Array<string | null>(6).fill(null));
+  const label = typedLabel ?? start?.label ?? "";
+  const saved = start ? [...start.red, ...start.blue].map(String) : [];
+  const teams = typed.map((t, i) => t ?? saved[i] ?? "");
   const { act, busy, error, setError } = useAct();
 
   async function submit() {
@@ -19,8 +25,12 @@ export function MatchForm({ start, action, children, onSave, onClose }: {
       return;
     }
     const all = teams.map(Number);
-    const saved = await act(async () => { await onSave({ label, red: all.slice(0, 3), blue: all.slice(3) }); return true; });
-    if (saved) onClose();
+    const changes: MatchChanges = {
+      ...(typedLabel === undefined ? {} : { label: typedLabel }),
+      ...(typed.some((t) => t !== null) ? { teams: typed.map((t) => (t === null ? null : Number(t))) } : {}),
+    };
+    const done = await act(async () => { await onSave({ label, red: all.slice(0, 3), blue: all.slice(3) }, changes); return true; });
+    if (done) onClose();
   }
 
   return (
@@ -30,7 +40,7 @@ export function MatchForm({ start, action, children, onSave, onClose }: {
         {teams.map((team, i) => (
           <Field
             key={i} label={`${i < 3 ? "Red" : "Blue"} ${(i % 3) + 1}`} inputMode="numeric" maxLength={5} required value={team}
-            onChange={(e) => setTeams(teams.map((t, j) => (j === i ? e.target.value : t)))}
+            onChange={(e) => setTyped(typed.map((t, j) => (j === i ? e.target.value : t)))}
           />
         ))}
       </div>

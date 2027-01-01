@@ -154,6 +154,7 @@ export default defineSchema({
     onField: v.optional(v.number()),
     queuing: v.optional(v.number()),
     finished: v.boolean(),
+    played: v.optional(v.array(v.number())), // matches that have left the field, worked out from the steps
     updatedAt: v.number(),
   }).index("by_key", ["key"]),
 

@@ -190,10 +190,18 @@ describe("editing", () => {
     expect((await look(as)).blocks).toHaveLength(4);
     await expect(as.mutation(api.invSchedule.edit, { blockId: id.Lunch, fields: fields("X", 9, 0, 5) })).rejects.toThrow("NOT_FOUND");
   });
+  test("two people can change different parts of one block", async () => {
+    const { t, as } = await ready();
+    const id = await fullDay(as);
+    const before = await row(t, id.Lunch);
+    await as.mutation(api.invSchedule.edit, { blockId: id.Lunch, fields: { lengthMin: before.lengthMin + 5 } });
+    await as.mutation(api.invSchedule.edit, { blockId: id.Lunch, fields: { title: "Long lunch" } });
+    expect(await row(t, id.Lunch)).toEqual({ ...before, title: "Long lunch", lengthMin: before.lengthMin + 5 });
+  });
   test("clearing the must-end time removes it", async () => {
     const { t, as } = await ready();
     const id = await fullDay(as);
-    await as.mutation(api.invSchedule.edit, { blockId: id.Awards, fields: fields("Awards", 16, 15, 30) });
+    await as.mutation(api.invSchedule.edit, { blockId: id.Awards, fields: { mustEndMin: null } });
     expect((await row(t, id.Awards)).mustEndMin).toBeUndefined();
   });
   test.each([

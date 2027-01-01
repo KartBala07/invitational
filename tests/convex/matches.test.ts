@@ -14,6 +14,7 @@ const queue = () => as.query(api.invQueue.state, {});
 const call = async () => as.mutation(api.invQueue.callNext, { version: (await queue()).version });
 const undo = async () => as.mutation(api.invQueue.undo, { version: (await queue()).version });
 const teams = { red: [9981, 9982, 9983], blue: [9984, 9985, 9986] };
+const six = [...teams.red, ...teams.blue];
 const idOf = async (label: string) => (await list()).find((m) => m.label === label)!.id;
 
 beforeEach(async () => {
@@ -37,7 +38,7 @@ test("queuers and signed-out people can't touch the match list", async () => {
     await expect(who.query(api.invMatches.list, {})).rejects.toThrow(code);
     await expect(who.mutation(api.invMatches.save, { text: text(1), startOver: true })).rejects.toThrow(code);
     await expect(who.mutation(api.invMatches.add, { label: "9", ...teams })).rejects.toThrow(code);
-    await expect(who.mutation(api.invMatches.edit, { id, label: "9", ...teams })).rejects.toThrow(code);
+    await expect(who.mutation(api.invMatches.edit, { id, label: "9", teams: six })).rejects.toThrow(code);
     await expect(who.mutation(api.invMatches.remove, { id })).rejects.toThrow(code);
   }
   expect(await labels()).toEqual(["1", "2"]);
@@ -84,7 +85,7 @@ describe("changing one match", () => {
     ]);
     for (const label of ["1", "2", "3"]) {
       const id = await idOf(label);
-      await expect(as.mutation(api.invMatches.edit, { id, label: "50", ...teams })).rejects.toThrow(/can't be changed/);
+      await expect(as.mutation(api.invMatches.edit, { id, label: "50", teams: six })).rejects.toThrow(/can't be changed/);
       await expect(as.mutation(api.invMatches.remove, { id })).rejects.toThrow(/can't be deleted/);
     }
     await expect(as.mutation(api.invMatches.add, { label: "50", ...teams, place: 3 })).rejects.toThrow(/Choose a later one/);
@@ -107,13 +108,22 @@ describe("changing one match", () => {
       [false, false], [false, false], [true, false], [true, false], [true, false], [false, false],
     ]);
   });
+  test("two people can fix different teams of one match", async () => {
+    const id = await idOf("5");
+    const match = async () => (await list()).find((m) => m.id === id)!;
+    const [r1, , r3] = (await match()).red;
+    const blue = (await match()).blue;
+    await as.mutation(api.invMatches.edit, { id, teams: [null, 9987, null, null, null, null] });
+    await as.mutation(api.invMatches.edit, { id, label: "5b" });
+    expect(await match()).toMatchObject({ label: "5b", red: [r1, 9987, r3], blue });
+  });
   test("edit keeps who is here, and checks the match like an import", async () => {
     const id = await idOf("5");
     await as.mutation(api.invQueue.setHere, { matchOrder: 5, team: 9981, here: true });
     await as.mutation(api.invQueue.setHere, { matchOrder: 5, team: 9982, here: true });
-    await as.mutation(api.invMatches.edit, { id, label: "5", red: [9981, 9987, 9983], blue: teams.blue });
+    await as.mutation(api.invMatches.edit, { id, label: "5", teams: [9981, 9987, 9983, ...teams.blue] });
     expect(await t.run(async (ctx) => (await ctx.db.get("invMatches", id))!.here)).toEqual([9981]);
-    const edit = (change: object) => as.mutation(api.invMatches.edit, { id, label: "5", ...teams, ...change });
+    const edit = ({ red = teams.red, label = "5" }: { red?: number[]; label?: string }) => as.mutation(api.invMatches.edit, { id, label, teams: [...red, ...teams.blue] });
     await expect(edit({ label: "Match 4" })).rejects.toThrow(/already a Match 4/);
     await expect(edit({ red: [9981, 9982] })).rejects.toThrow(/three red teams/);
     await expect(edit({ red: [9981, 9982, 9984] })).rejects.toThrow(/both alliances/);

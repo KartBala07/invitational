@@ -107,9 +107,9 @@ function QueueScreen({ queue }: { queue: Queue }) {
 
   return (
     // Room at the end of the page for the bar, which never moves.
-    <div className="pb-40">
+    <div className="bar-space flex flex-col">
       <Page title="Queue">
-        <div className="mb-4 flex h-14 items-center justify-between gap-3 border-y">
+        <div className="mb-4 flex min-h-14 flex-wrap items-center justify-between gap-x-3 border-y">
           <p><span className="block text-sm text-muted-foreground">On the field</span>{onField ? matchName(onField.label) : "No match"}</p>
           {onField && <Alliances match={onField} />}
         </div>
@@ -145,9 +145,9 @@ function QueueScreen({ queue }: { queue: Queue }) {
 
         <Section title="Next">
           {/* Always three rows high, so the buttons below stay where they are near the end of the day. */}
-          <ul className="h-42 divide-y">
+          <ul className="min-h-42 divide-y">
             {next.map((m) => (
-              <li key={m.order} className="flex h-14 items-center justify-between gap-3"><span className="font-medium">{matchName(m.label)}</span><Alliances match={m} /></li>
+              <li key={m.order} className="flex min-h-14 flex-wrap items-center justify-between gap-x-3"><span className="font-medium">{matchName(m.label)}</span><Alliances match={m} /></li>
             ))}
             {next.length === 0 && <li className="flex h-14 items-center text-muted-foreground">No more matches</li>}
           </ul>
@@ -177,7 +177,7 @@ function QueueScreen({ queue }: { queue: Queue }) {
         )}
       </Page>
 
-      <div className="fixed inset-x-0 bottom-0 z-10 border-t bg-background pb-[env(safe-area-inset-bottom)]">
+      <div data-own-tap-guard className="bottom-bar border-t bg-background">
         <div className="mx-auto max-w-4xl px-4 py-2.5">
           <div className="mb-2 flex min-h-12 items-center justify-between gap-3">
             <p role="status" className={`min-w-0 text-sm wrap-anywhere ${error ? "text-destructive" : ""}`}>{message}</p>
@@ -215,7 +215,7 @@ const Alliances = ({ match }: { match: Match }) => (
 /** Every row is the same height whatever the name, so the buttons never move. */
 function TeamRow({ team, onTap }: { team: Team; onTap: (here: boolean) => void }) {
   return (
-    <li className="flex h-14 items-center gap-3">
+    <li className="flex h-14 items-center gap-3 max-[20rem]:h-auto max-[20rem]:flex-wrap max-[20rem]:py-2">
       <div className="w-22 shrink-0">
         <p className="text-xl leading-6 font-semibold tabular-nums">{team.n}</p>
         <p className={`text-sm leading-5 ${team.here ? "text-muted-foreground" : "font-medium text-attention"}`}>{team.here ? "Here" : "Not here yet"}</p>

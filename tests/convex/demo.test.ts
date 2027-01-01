@@ -128,6 +128,10 @@ describe("the plan", () => {
       expect(blocks[0]!.plannedStartMin).toBeGreaterThanOrEqual(0);
       expect(last.plannedStartMin + last.lengthMin).toBeLessThanOrEqual(1440);
       expect(blocks[0]!.plannedStartMin <= now && now < last.plannedStartMin + last.lengthMin).toBe(true);
+      for (const b of blocks) expect(b.lengthMin >= b.shortestMin && b.shortestMin >= 1).toBe(true);
+      // Match 4 of 24 is on the field, so the first matches must be running, even late at night.
+      const first = blocks[3]!;
+      if (now >= 10 && now < 1380) expect(first.plannedStartMin <= now && now < first.plannedStartMin + first.lengthMin).toBe(true);
     }
   });
 });
@@ -145,11 +149,14 @@ test("clearing needs the demo and the typed words", async () => {
 test("clearing removes the event, keeps staff, and the demo can load again", async () => {
   const { t, owner } = await loaded();
   const people = await t.run((ctx) => ctx.db.query("invUsers").collect());
+  const loadedVersion = (await t.run((ctx) => ctx.db.query("invQueue").first()))!.version;
   await owner.as.mutation(api.invDemo.clear, { confirm: " Clear Demo " });
   expect(await count(t)).toBe(0);
   expect(await t.run((ctx) => ctx.db.query("invUsers").collect())).toEqual(people);
   const queue = await t.run((ctx) => ctx.db.query("invQueue").first());
-  expect(queue).toMatchObject({ version: 2, finished: false });
+  // Always rising, so an old screen can never match a new queue.
+  expect(queue!.version).toBeGreaterThan(loadedVersion);
+  expect(queue!.finished).toBe(false);
   expect(queue?.onField ?? queue?.queuing).toBeUndefined();
   expect(await owner.as.query(api.invDemo.state, {})).toEqual({ isDemo: false, canLoad: true });
   await owner.as.mutation(api.invDemo.load, {});

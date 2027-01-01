@@ -1,5 +1,5 @@
 import { cn } from "cn";
-import { createContext, useContext, useEffect, useId, useRef, type ComponentProps, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useId, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
@@ -14,13 +14,13 @@ export const HeaderTitle = createContext<{ title?: string | undefined; inTab: bo
 export function Page({ title, note, actions, children }: { title: string; note?: ReactNode; actions?: ReactNode; children: ReactNode }) {
   useEffect(() => { document.title = `${title} · Citrus Invitational HQ`; }, [title]);
   const header = useContext(HeaderTitle);
-  const repeats = header.title !== title ? "" : header.inTab ? "sr-only" : "max-md:sr-only";
+  const repeats = header.title !== title ? "" : header.inTab ? "sr-only" : "max-md:min-[20rem]:sr-only";
   return (
     <div className="mx-auto w-full max-w-5xl px-4 py-4">
       <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
-          <h1 className={cn("text-xl font-semibold tracking-tight text-balance", repeats)}>{title}</h1>
-          {note && <p className="max-w-prose text-sm text-muted-foreground">{note}</p>}
+          <h1 className={cn("text-xl font-semibold tracking-tight text-balance wrap-anywhere", repeats)}>{title}</h1>
+          {note && <p className="max-w-prose text-sm text-muted-foreground wrap-anywhere">{note}</p>}
         </div>
         {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
       </div>
@@ -99,17 +99,20 @@ export function Confirm({ open, title, body, action, onConfirm, onClose }: {
   open: boolean; title: string; body?: ReactNode; action: string; onConfirm: () => void; onClose: () => void;
 }) {
   const done = useRef(false);
+  // Keep the words while the dialog fades out.
+  const [shown, setShown] = useState({ title, body, action });
+  if (open && (shown.title !== title || shown.body !== body || shown.action !== action)) setShown({ title, body, action });
   useEffect(() => { if (open) done.current = false; }, [open]);
   return (
     <AlertDialog open={open} onOpenChange={(next) => { if (!next) onClose(); }}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>{title}</AlertDialogTitle>
-          {body && <AlertDialogDescription>{body}</AlertDialogDescription>}
+          <AlertDialogTitle>{shown.title}</AlertDialogTitle>
+          {shown.body && <AlertDialogDescription>{shown.body}</AlertDialogDescription>}
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>Cancel</AlertDialogCancel>
-          <AlertDialogAction onClick={() => { if (!done.current) { done.current = true; onConfirm(); onClose(); } }}>{action}</AlertDialogAction>
+          <AlertDialogAction onClick={() => { if (!done.current) { done.current = true; onConfirm(); onClose(); } }}>{shown.action}</AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>

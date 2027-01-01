@@ -5,6 +5,7 @@ import { internal } from "./_generated/api";
 import { internalMutation, mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
 import { requireOwner } from "./access";
 import { ensureEvent, getEvent, moveEvent } from "./invEvent";
+import { getQueue, saveQueue } from "./invQueue";
 import { fail } from "./invLib/errors";
 import { encryptField, encryptionReady, newCryptoId } from "./invLib/fieldCrypto";
 import { logHistory } from "./invLib/history";
@@ -49,14 +50,33 @@ const DAY_PLAN: { title: string; lengthMin: number; shortestMin: number; mustEnd
 ];
 const PLAN_LENGTH = DAY_PLAN.reduce((sum, b) => sum + b.lengthMin, 0);
 
-/** A full day placed so that `nowMin` falls inside it, and inside one local day, whatever the time is. */
+/** How far into the plan "now" is: 30 minutes into the first matches, which is when match 4 plays. */
+const NOW_IN_PLAN = 150;
+const LAST_MINUTE = 24 * 60;
+
+/** Turns a minute of the plan into a minute of today. Late at night or early in the morning the rest of the plan is squeezed to fit. */
+function demoClock(nowMin: number): (planMin: number) => number {
+  const anchor = Math.floor(nowMin / 5) * 5;
+  const before = Math.min(1, anchor / NOW_IN_PLAN);
+  const after = Math.min(1, (LAST_MINUTE - anchor) / (PLAN_LENGTH - NOW_IN_PLAN));
+  return (planMin) => Math.round(anchor + (planMin - NOW_IN_PLAN) * (planMin < NOW_IN_PLAN ? before : after));
+}
+
+/** A full day placed so that `nowMin` falls in the first matches, and inside one local day, whatever the time is. */
 export function demoBlocks(nowMin: number) {
-  const first = Math.min(Math.max(0, Math.floor((nowMin - 150) / 5) * 5), 24 * 60 - PLAN_LENGTH);
-  let start = first;
-  return DAY_PLAN.map(({ mustEnd, ...block }) => {
-    const plannedStartMin = start;
-    start += block.lengthMin;
-    return { ...block, plannedStartMin, ...(mustEnd ? { mustEndMin: start } : {}) };
+  const clock = demoClock(nowMin);
+  let planned = 0;
+  const edges = [0, ...DAY_PLAN.map((b) => (planned += b.lengthMin))].map(clock);
+  // Every block lasts at least a minute, even at midnight.
+  for (let i = 1; i < edges.length; i++) edges[i] = Math.max(edges[i]!, edges[i - 1]! + 1);
+  for (let i = edges.length - 1, latest = LAST_MINUTE; i >= 0; i--, latest = edges[i + 1]! - 1) edges[i] = Math.min(edges[i]!, latest);
+  return DAY_PLAN.map(({ mustEnd, ...block }, i) => {
+    const lengthMin = edges[i + 1]! - edges[i]!;
+    return {
+      ...block, plannedStartMin: edges[i]!, lengthMin,
+      shortestMin: Math.max(1, Math.floor((block.shortestMin * lengthMin) / block.lengthMin)),
+      ...(mustEnd ? { mustEndMin: edges[i + 1]! } : {}),
+    };
   });
 }
 
@@ -111,7 +131,7 @@ export const load = mutation({
     for (const [i, name] of TEAMS.entries()) {
       // 0 to 8: met by staff. 9 to 11: checked in by phone. 12 to 15: not here yet.
       const checkIn = i < 9 ? "confirmed" : i < 12 ? "phone" : "none";
-      const checkedInAt = now - (40 - i * 3) * MINUTE;
+      const checkedInAt = now - Math.max(3, 40 - i * 3) * MINUTE;
       const number = FIRST_TEAM + i;
       const teamId = await ctx.db.insert("invTeams", {
         number, name, status: i < ACCEPTED ? "accepted" : OTHER_STATUSES[i - ACCEPTED]!, requestedAt: now - (30 - i) * DAY,
@@ -135,15 +155,15 @@ export const load = mutation({
     const matches = demoMatches();
     for (const [i, m] of matches.entries()) {
       // Match 4 is on the field and 5 is queuing, with two of its teams still missing.
-      const here = i < 4 ? [...m.red, ...m.blue] : i === 4 ? [...m.red, m.blue[0]!] : [];
+      const here = i < 4 ? [...m.red, ...m.blue] : i === 4 ? [...m.red, ...m.blue].filter((n) => n < FIRST_TEAM + 12).slice(0, 4) : [];
       await ctx.db.insert("invMatches", { order: i + 1, label: String(i + 1), ...m, here, skipped: false });
     }
-    await setQueue(ctx, { onField: 4, queuing: 5 });
+    await playTo(ctx, by._id, 4, 7);
 
     const blocks = demoBlocks(nowMin);
     const at = (min: number) => Math.min(now, zonedTime(date, min, event.timeZone));
     for (const [i, b] of blocks.entries()) {
-      const late = i < 2 ? 0 : 6; // so the page has something to say about running behind
+      const late = i < 2 ? 0 : Math.min(6, Math.floor((nowMin - blocks[3]!.plannedStartMin) / 2)); // so the page has something to say about running behind
       const start = b.plannedStartMin + late;
       const end = start + b.lengthMin;
       await ctx.db.insert("invBlocks", {
@@ -168,7 +188,7 @@ export const load = mutation({
       if (handled) await ctx.db.insert("invIssueEvents", { issueId, by: by._id, at: updatedAt, change: issue.status === "fixed" ? "Fixed" : "Someone's on it" });
     }
 
-    const dayStart = blocks[0]!.plannedStartMin;
+    const clock = demoClock(nowMin);
     const shifts = [
       { title: "Check-in desk", place: "Lobby", from: 0, length: 120, needed: 2, people: [by._id] },
       { title: "Queuing", place: "Field entrance", from: 120, length: 150, needed: 2, people: [] },
@@ -176,7 +196,7 @@ export const load = mutation({
       { title: "Clean-up", from: 455, length: 45, needed: 6, people: [] },
     ];
     for (const { from, length, ...shift } of shifts) {
-      await ctx.db.insert("invShifts", { ...shift, startMin: dayStart + from, endMin: dayStart + from + length });
+      await ctx.db.insert("invShifts", { ...shift, startMin: Math.max(0, clock(from)), endMin: Math.max(clock(from) + 1, clock(from + length)) });
     }
 
     const announcements = [
@@ -193,11 +213,14 @@ export const load = mutation({
 });
 
 /** Keep the version going up, so a tap from a page opened before this can't match the new queue. */
-async function setQueue(ctx: MutationCtx, to: { onField?: number; queuing?: number }): Promise<void> {
-  const queue = await ctx.db.query("invQueue").withIndex("by_key", (q) => q.eq("key", "queue")).unique();
-  const next = { key: "queue" as const, version: (queue?.version ?? 0) + 1, finished: false, updatedAt: Date.now(), ...to };
-  if (queue) await ctx.db.replace("invQueue", queue._id, next);
-  else await ctx.db.insert("invQueue", next);
+/** Put the queue at a match as if every match before it had been called, so the list and Undo make sense. */
+async function playTo(ctx: MutationCtx, by: Doc<"invUsers">["_id"], onField: number, minutesEach: number): Promise<void> {
+  const { version } = await getQueue(ctx);
+  for (let n = 0; n <= onField; n++) {
+    const before = { finished: false, ...(n > 1 ? { onField: n - 1 } : {}), ...(n > 0 ? { queuing: n } : {}) };
+    await ctx.db.insert("invQueueSteps", { version: version + 1 + n, action: "call", by, at: Date.now() - (onField - n) * minutesEach * MINUTE, before });
+  }
+  await saveQueue(ctx, { onField, queuing: onField + 1, finished: false }, version + 1 + onField);
 }
 
 const ROWS_PER_RUN = 1000;
@@ -216,7 +239,7 @@ async function clearSome(ctx: MutationCtx): Promise<boolean> {
 
 async function clearAndContinue(ctx: MutationCtx, eventId: Doc<"invEvent">["_id"]): Promise<void> {
   if (await clearSome(ctx)) {
-    await setQueue(ctx, {});
+    await saveQueue(ctx, { finished: false });
     await ctx.db.patch("invEvent", eventId, { isDemo: false });
   } else {
     await ctx.scheduler.runAfter(0, internal.invDemo.clearMore, {});

@@ -83,7 +83,9 @@ export const get = query({
     const look = await checkIns(ctx, "needsLook");
     if (look.teams.length > 0) add("needs-look", `${look.count} ${look.one ? "check-in needs" : "check-ins need"} a look`, `Team number entered: ${some(look.teams)}`, "teams");
 
-    for (const s of await filledShifts(ctx)) {
+    // Once the day is over, an empty shift or a team that never came doesn't need anyone.
+    const over = day.length > 0 && day.every((b) => b.state === "done" || b.state === "skipped");
+    for (const s of over ? [] : await filledShifts(ctx)) {
       const startsIn = zero + s.startMin * MINUTE - now;
       if (s.missing > 0 && startsIn <= SOON && now < zero + s.endMin * MINUTE) {
         const when = startsIn <= 0 ? "Running now" : `Starts in ${Math.ceil(startsIn / MINUTE)} min`;
@@ -91,8 +93,6 @@ export const get = query({
       }
     }
 
-    // Once the day is over, a team that never came doesn't need anyone.
-    const over = day.length > 0 && day.every((b) => b.state === "done" || b.state === "skipped");
     const opens = Math.min(...day.map((b) => Math.min(b.expectedStart, zero + b.plannedStartMin * MINUTE))) - SOON;
     if (isEventDay && !over && (day.length === 0 || now >= opens)) {
       const accepted = await ctx.db.query("invTeams").withIndex("by_status", (q) => q.eq("status", "accepted")).take(MAX_TEAMS);

@@ -2,7 +2,7 @@
 
 /** Orders of matches. Missing means none. */
 export type QueueState = { onField?: number; queuing?: number; finished: boolean };
-export type QueueMatch = { order: number; skipped: boolean };
+export type QueueMatch = { order: number; skipped: boolean; /** Has been on the field and left it. */ played?: boolean };
 export type StepAction = "call" | "skip" | "jump";
 /** What a step changes: the queue, and at most one match's skipped flag. */
 export type Change = { after: QueueState; setSkipped?: { order: number; skipped: boolean } };
@@ -13,11 +13,14 @@ const put = (onField: number | undefined, queuing: number | undefined, finished 
   ...(onField === undefined ? {} : { onField }), ...(queuing === undefined ? {} : { queuing }), finished,
 });
 
-/** The soonest match after `order` that isn't skipped. Use 0 for the first of the day. */
-export function nextAfter(matches: QueueMatch[], order: number, except?: number): number | undefined {
+/**
+ * The soonest match after `order` that still has to be played. Use 0 for the first of the day.
+ * After a jump back, the match on the field and the ones already played come later in the list. They don't play again.
+ */
+export function nextAfter(matches: QueueMatch[], order: number, onField?: number): number | undefined {
   let best: number | undefined;
   for (const m of matches) {
-    if (m.order > order && !m.skipped && m.order !== except && (best === undefined || m.order < best)) best = m.order;
+    if (m.order > order && !m.skipped && !m.played && m.order !== onField && (best === undefined || m.order < best)) best = m.order;
   }
   return best;
 }
@@ -34,12 +37,11 @@ export function callNext(q: QueueState, matches: QueueMatch[]): Step {
   }
   // The last match is leaving the field and nothing is waiting behind it.
   if (q.queuing === undefined) return { ok: true, after: put(undefined, undefined, true) };
-  return { ok: true, after: put(q.queuing, nextAfter(matches, q.queuing)) };
+  return { ok: true, after: put(q.queuing, nextAfter(matches, q.queuing, q.onField)) };
 }
 
 export function skip(q: QueueState, matches: QueueMatch[]): Step {
   if (q.queuing === undefined) return no("No match is queuing, so there's nothing to skip.");
-  // After a jump back, the match on the field can be the one that comes next. It can't queue while it's playing.
   const next = nextAfter(matches, q.queuing, q.onField);
   return {
     ok: true,

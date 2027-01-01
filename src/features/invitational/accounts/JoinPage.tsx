@@ -10,7 +10,8 @@ import { Entering, NewAccountFields, textOf } from "./parts";
 import { useEnter } from "./useEnter";
 
 export default function JoinPage() {
-  const token = useUrlToken() ?? "";
+  const fromLink = useUrlToken();
+  const token = fromLink ?? "";
   const invite = useQuery(api.invAccounts.inviteInfo, { token });
   const accept = useMutation(api.invAccounts.acceptInvite);
   const { signOut } = useAuthActions();
@@ -28,6 +29,14 @@ export default function JoinPage() {
           {invite && <Button variant="outline" disabled={leaving.busy} onClick={() => void leaving.act(signOut)}>{leaving.busy ? "Signing out…" : "Sign out"}</Button>}
         </div>
         <Notice>{leaving.error}</Notice>
+      </Page>
+    );
+  }
+  if (fromLink === null) {
+    return (
+      <Page title="Open your invite link">
+        <p className="max-w-prose">Open the whole link you were sent. If you reloaded this page, open the link again: it still works.</p>
+        <Link className="inline-flex min-h-11 items-center underline" to="/signin">Already joined? Sign in</Link>
       </Page>
     );
   }

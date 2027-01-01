@@ -4,7 +4,7 @@ import type { Doc, Id } from "./_generated/dataModel";
 import { mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
 import { requireOrganizer, requireQueuer, type Staff } from "./access";
 import { getEvent } from "./invEvent";
-import { cleanContact, readContact, replaceMainContact, saveContact, teamContacts, type Contact } from "./invLib/contacts";
+import { cleanContact, mergeContact, readContact, replaceMainContact, saveContact, teamContacts, type Contact } from "./invLib/contacts";
 import { TEAM_COLUMNS, readTeamRows, toCsv, type Problem, type TeamRow } from "./invLib/csv";
 import { fail } from "./invLib/errors";
 import { logHistory } from "./invLib/history";
@@ -243,12 +243,13 @@ export const setStatus = mutation({
 
 /** Save the team's main contact in place of the old one. */
 export const setContact = mutation({
-  args: { teamId: v.id("invTeams"), ...vContact },
+  args: { teamId: v.id("invTeams"), contactName: v.optional(v.string()), contactEmail: v.optional(v.string()), contactPhone: v.optional(v.string()) },
   returns: v.null(),
   handler: async (ctx, args) => {
     const me = await requireOrganizer(ctx);
     const team = await getTeam(ctx, args.teamId);
-    await replaceMainContact(ctx, team._id, must(cleanContact(typedContact(args), "either")), "team");
+    const [main] = await teamContacts(ctx, team._id);
+    await replaceMainContact(ctx, team._id, must(await mergeContact(main, args)), "team");
     await logHistory(ctx, me, "Changed the team's contact", `Team ${team.number}`);
     return null;
   },

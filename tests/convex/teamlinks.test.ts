@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { api } from "../../convex/_generated/api";
+import { saveContact } from "../../convex/invLib/contacts";
 import { newToken } from "../../convex/invLib/tokens";
 import { setupWithEvent, staff, type T } from "./setup";
 
@@ -55,6 +56,26 @@ test("a live link shows announcements for teams, and never the staff ones", asyn
   }
   expect((await t.query(api.invTeamLinks.news, { token })).map((a) => a.text).sort()).toEqual(["For everyone", "For teams"]);
   expect(await t.query(api.invTeamLinks.news, { token: "x".repeat(43) })).toEqual([]);
+});
+test("the team changes one thing without undoing what staff changed meanwhile", async () => {
+  const { t, org, teamId, token } = await start();
+  await t.mutation(api.invTeamLinks.save, { token, ...details });
+  await org.mutation(api.invTeams.edit, { teamId, headcount: 31, needs: "Peanut allergy" });
+  await org.mutation(api.invTeams.setContact, { teamId, contactPhone: "555-0188" });
+  expect(await t.mutation(api.invTeamLinks.save, { token, name: "Lime Bots" })).toEqual({ status: "done" });
+  expect(await t.query(api.invTeamLinks.view, { token })).toEqual({
+    number: 9991, ...details, name: "Lime Bots", headcount: 31, needs: "Peanut allergy", contactPhone: "555-0188",
+  });
+  await t.mutation(api.invTeamLinks.save, { token, contactEmail: "new@example.com" });
+  expect(await t.query(api.invTeamLinks.view, { token })).toMatchObject({ contactName: "Robin Example", contactEmail: "new@example.com", contactPhone: "555-0188" });
+});
+test("the team can't change or learn a contact that came from the public check-in form", async () => {
+  const { t, org, teamId, token } = await start();
+  await t.run(async (ctx) => { await saveContact(ctx, { name: "Kim Sample", phone: "555-0111" }, "checkin", teamId); });
+  const answer = await t.mutation(api.invTeamLinks.save, { token, contactEmail: "x@example.com" });
+  expect(answer.status).toBe("error");
+  expect(JSON.stringify(answer)).not.toMatch(/Kim|0111/);
+  expect((await org.query(api.invTeams.get, { number: 9991 }))!.contacts).toMatchObject([{ name: "Kim Sample" }]);
 });
 describe("a link stops", () => {
   const dead = async (t: T, token: string) => {

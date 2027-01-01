@@ -192,3 +192,41 @@ describe("the TV board", () => {
     expect(b).toMatchObject({ phase: "waiting", onField: null, queuing: null, next: [], delayMin: 0, announcement: null });
   });
 });
+
+describe("going back to a skipped match", () => {
+  const queue = async () => {
+    const s = await as.query(api.invQueue.state, {});
+    return { onField: s.onField?.label, queuing: s.queuing?.label, next: s.next.map((m) => m.label), finished: s.finished };
+  };
+  const step = async (kind: "skip" | "undo") => as.mutation(api.invQueue[kind], { version: (await see()).version });
+  const jumpTo = async (to: number) => as.mutation(api.invQueue.jump, { version: (await see()).version, to });
+  test("never brings back matches that were already played, and Undo takes it all back", async () => {
+    await addMatches(t, 7);
+    for (let i = 0; i < 3; i++) await call(); // 2 on the field, 3 queuing
+    await step("skip");
+    await call(); // 4 on the field, 5 queuing
+    const before = await snapshot();
+    await jumpTo(3);
+    expect(await queue()).toEqual({ onField: "4", queuing: "3", next: ["5", "6", "7"], finished: false });
+    const board = await t.query(internal.invBoard.board, { now: Date.now() });
+    expect(board.next.map((m) => m.label)).not.toContain("4");
+    await call();
+    expect(await queue()).toEqual({ onField: "3", queuing: "5", next: ["6", "7"], finished: false });
+    await step("undo");
+    await step("undo");
+    expect(await snapshot()).toEqual(before);
+    expect(await queue()).toEqual({ onField: "4", queuing: "5", next: ["6", "7"], finished: false });
+  });
+  test("after the last match, plays only the skipped one and finishes again", async () => {
+    await addMatches(t, 5);
+    for (let i = 0; i < 2; i++) await call();
+    await step("skip"); // match 2
+    while (!(await queue()).finished) await call();
+    await jumpTo(2);
+    expect(await queue()).toMatchObject({ onField: undefined, queuing: "2", next: [] });
+    await call();
+    await call();
+    expect(await queue()).toMatchObject({ finished: true });
+    expect((await as.query(api.invQueue.choices, {})).map((m) => m.played)).toEqual(Array(5).fill(true));
+  });
+});

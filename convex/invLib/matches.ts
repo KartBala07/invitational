@@ -57,7 +57,12 @@ function splitLine(text: string): { label: string; cells: string[] } {
   return { label, cells: rest.flatMap((p) => p.split(/\s+/)).filter((c) => c !== "") };
 }
 
-const isHeader = (text: string) => /\b(?:red|blue|teams?|r1)/i.test(text) || !/\d/.test(text);
+/** A heading like "Match, Red 1, Red 2". Never a line that holds six team numbers, so a match called "R1" isn't lost. */
+function isHeader(text: string): boolean {
+  const numbers = splitLine(text).cells.filter((c) => /^\d{1,5}$/.test(c));
+  if (numbers.length >= 6 && numbers.join() !== "1,2,3,1,2,3") return false;
+  return /\b(?:red|blue|teams?|r1)/i.test(text) || !/\d/.test(text);
+}
 
 /** Read pasted text or CSV: a label, then red 1-3 and blue 1-3. Reports every problem it finds, with line numbers. */
 export function readMatches(text: string, accepted: ReadonlySet<number>): { matches: MatchTeams[]; problems: Problem[]; more: number } {

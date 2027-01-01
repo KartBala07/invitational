@@ -100,12 +100,12 @@ async function find(ctx: MutationCtx, id: Id<"invShifts">) {
 }
 
 export const edit = mutation({
-  args: { shiftId: v.id("invShifts"), fields: vFields },
+  args: { shiftId: v.id("invShifts"), fields: vFields.partial() },
   returns: v.null(),
   handler: async (ctx, args) => {
     const me = await requireOrganizer(ctx);
-    const shift = cleanShift(args.fields);
-    await find(ctx, args.shiftId);
+    const { title, place, startMin, endMin, needed } = await find(ctx, args.shiftId);
+    const shift = cleanShift({ title, place, startMin, endMin, needed, ...args.fields });
     await ctx.db.patch("invShifts", args.shiftId, shift);
     await logHistory(ctx, me, "Changed a shift", shift.title);
     return null;

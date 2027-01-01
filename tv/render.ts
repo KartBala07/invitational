@@ -73,7 +73,7 @@ export function createRenderer(doc: Document, host: string): (view: View) => voi
     const field = b.onField ? matchTitle(b.onField.label) : "No match";
     setText(at("field"), field);
     at("field").className = field.length > 14 ? "long" : "";
-    setText(at("delay"), b.phase === "running" ? delayText(b.delayMin) : "");
+    setText(at("delay"), b.phase !== "finished" ? delayText(b.delayMin) : "");
     setText(at("clock"), view.serverNow === null ? "" : clockText(view.serverNow, b.utcOffsetMin));
     show(at("stale"), view.staleSince !== null);
     if (view.staleSince !== null) setText(at("stale"), "Not updating since " + clockText(view.staleSince, b.utcOffsetMin));

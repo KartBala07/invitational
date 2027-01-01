@@ -1,7 +1,7 @@
 import { useAuthActions } from "@convex-dev/auth/react";
 import { cn } from "cn";
 import { MenuIcon, XIcon } from "lucide-react";
-import { Suspense, useState, type ReactNode } from "react";
+import { Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, Navigate, NavLink, Outlet, useLocation } from "react-router";
 import { Button } from "@/components/ui/button";
 import { HeaderTitle, Loading, Page } from "./shared/ui";
@@ -18,6 +18,13 @@ export function StaffLayout() {
   // Remember which page the menu was opened on, so moving to another page closes it.
   const [openOn, setOpenOn] = useState<string | null>(null);
   const open = openOn === pathname;
+  const menuButton = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: KeyboardEvent) => { if (e.key === "Escape") { setOpenOn(null); menuButton.current?.focus(); } };
+    window.addEventListener("keydown", close);
+    return () => window.removeEventListener("keydown", close);
+  }, [open]);
   if (me === undefined) return <Loading />;
   if (me === null) return <Navigate to="/signin" replace />;
   const more = [...MORE, ...(isOrganizer(me) ? ORGANIZER : [])];
@@ -32,11 +39,11 @@ export function StaffLayout() {
       <header className="sticky top-0 z-20 border-b bg-background/95 backdrop-blur print:hidden">
         <div className="relative mx-auto flex h-12 w-full max-w-5xl items-center gap-2 px-4 sm:h-14">
           <Link to="/app/today" className="flex min-h-11 items-center font-semibold whitespace-nowrap">Invitational</Link>
-          <span aria-hidden="true" className="pointer-events-none absolute left-1/2 max-w-[42%] -translate-x-1/2 truncate font-semibold md:hidden">{here}</span>
+          <span aria-hidden="true" className="pointer-events-none absolute left-1/2 max-w-[42%] -translate-x-1/2 truncate font-semibold max-[20rem]:hidden md:hidden">{here}</span>
           <nav aria-label="Main" className="hidden min-w-0 flex-1 items-center gap-0.5 md:flex">
             {MAIN.map(([to, label]) => <NavLink key={to} to={`/app/${to}`} className={link}>{label}</NavLink>)}
           </nav>
-          <Button variant="ghost" size="icon" className="ml-auto" aria-label="Menu" aria-expanded={open} aria-controls="menu" onClick={() => setOpenOn(open ? null : pathname)}>
+          <Button ref={menuButton} variant="ghost" size="icon" className="ml-auto" aria-label="Menu" aria-expanded={open} aria-controls="menu" onClick={() => setOpenOn(open ? null : pathname)}>
             {open ? <XIcon className="size-5" /> : <MenuIcon className="size-5" />}
           </Button>
         </div>
@@ -48,7 +55,7 @@ export function StaffLayout() {
           </nav>
         )}
       </header>
-      <main id="main" className="flex-1"><HeaderTitle value={{ title: here, inTab: MAIN.some(([, label]) => label === here) }}><Suspense fallback={<Loading />}><Outlet /></Suspense></HeaderTitle></main>
+      <main id="main" tabIndex={-1} className="flex-1 outline-none"><HeaderTitle value={{ title: here, inTab: MAIN.some(([, label]) => label === here) }}><Suspense fallback={<Loading />}><Outlet /></Suspense></HeaderTitle></main>
     </div>
   );
 }

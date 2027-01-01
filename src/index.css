@@ -40,7 +40,8 @@
 }
 
 /* The same neutral palette as the team's other apps (the public grove-sdk theme).
-   "attention" is ours: a tinted row for something a person must act on. */
+   "attention" is ours: a tinted row for something a person must act on.
+   --input and --ring are darker than the theme's, so boxes and focus reach 3:1 against the page. */
 :root {
   color-scheme: light dark;
   --radius: 0.625rem;
@@ -52,7 +53,7 @@
   --muted: oklch(0.97 0 0); --muted-foreground: oklch(0.52 0 0);
   --accent: oklch(0.97 0 0); --accent-foreground: oklch(0.205 0 0);
   --destructive: oklch(0.52 0.22 27.325);
-  --border: oklch(0.922 0 0); --input: oklch(0.922 0 0); --ring: oklch(0.708 0 0);
+  --border: oklch(0.922 0 0); --input: oklch(0.64 0 0); --ring: oklch(0.205 0 0);
   --attention: #92400e; --attention-bg: #fffbeb;
   --alliance-red: #b91c1c; --alliance-blue: #1d4ed8;
 }
@@ -66,7 +67,7 @@
     --muted: oklch(0.269 0 0); --muted-foreground: oklch(0.708 0 0);
     --accent: oklch(0.269 0 0); --accent-foreground: oklch(0.985 0 0);
     --destructive: oklch(0.704 0.191 22.216);
-    --border: oklch(1 0 0 / 10%); --input: oklch(1 0 0 / 15%); --ring: oklch(0.556 0 0);
+    --border: oklch(1 0 0 / 10%); --input: oklch(0.52 0 0); --ring: oklch(0.87 0 0);
     --attention: #fcd34d; --attention-bg: #2b2410;
     --alliance-red: #fca5a5; --alliance-blue: #93c5fd;
   }
@@ -82,4 +83,21 @@
   html {
     @apply font-sans;
     }
+}
+
+/* The queue's buttons stay under the thumb. On a short screen (sideways phone, or very large
+   text) a fixed bar would hide the teams, so there it sits at the top of the page instead. */
+@layer components {
+  html { scroll-padding-top: 4rem; }
+  .bottom-bar { position: fixed; inset-inline: 0; bottom: 0; z-index: 10; padding-bottom: env(safe-area-inset-bottom); }
+  .bar-space { padding-bottom: 10rem; }
+  html:has(.bottom-bar) { scroll-padding-bottom: 10rem; }
+  @media (max-height: 32rem) {
+    .bottom-bar { position: static; order: -1; border-top: 0; }
+    .bar-space { padding-bottom: 0; }
+    html:has(.bottom-bar) { scroll-padding-bottom: 0; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, ::before, ::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  }
 }

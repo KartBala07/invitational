@@ -144,6 +144,8 @@ export const undoDone = mutation({
 const vFields = v.object({
   title: v.string(), plannedStartMin: v.number(), lengthMin: v.number(), shortestMin: v.number(), mustEndMin: v.optional(v.number()),
 });
+/** Only what someone changed, so two people can edit one block. Null clears the must-end time. */
+const vChanges = vFields.omit("mustEndMin").partial().extend({ mustEndMin: v.optional(v.union(v.number(), v.null())) });
 function must<T>(checked: Checked<T>): T {
   if (!checked.ok) fail("INVALID", checked.message);
   return checked.value;
@@ -177,12 +179,17 @@ export const add = mutation({
 
 /** Change a block. Blocks are in time order, so a new start time also moves it. */
 export const edit = mutation({
-  args: { blockId: v.id("invBlocks"), fields: vFields },
+  args: { blockId: v.id("invBlocks"), fields: vChanges },
   returns: v.null(),
   handler: async (ctx, args) => {
     const me = await requireOrganizer(ctx);
-    const block = cleanBlock(args.fields);
-    if (!(await ctx.db.get("invBlocks", args.blockId))) fail("NOT_FOUND", "That block was deleted.");
+    const old = await ctx.db.get("invBlocks", args.blockId);
+    if (!old) fail("NOT_FOUND", "That block was deleted.");
+    const { mustEndMin = old.mustEndMin, ...changes } = args.fields;
+    const block = cleanBlock({
+      title: old.title, plannedStartMin: old.plannedStartMin, lengthMin: old.lengthMin, shortestMin: old.shortestMin,
+      ...changes, mustEndMin: mustEndMin ?? undefined,
+    });
     await ctx.db.patch("invBlocks", args.blockId, block);
     await logHistory(ctx, me, "Changed a schedule block", block.title);
     return null;
@@ -215,7 +222,7 @@ export const applySuggestion = mutation({
       fail("CONFLICT", "The schedule has changed since. Look at the new suggestions.");
     }
     await ctx.db.patch("invBlocks", block._id, { lengthMin: Math.max(args.toMin, current.toMin) });
-    await logHistory(ctx, me, "Shortened a schedule block to catch up", block.title);
+    await logHistory(ctx, me, "Shortened a schedule block to catch up", `${block.title}, from ${block.lengthMin} to ${Math.max(args.toMin, current.toMin)} minutes`);
     return null;
   },
 });

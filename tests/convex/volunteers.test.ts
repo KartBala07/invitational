@@ -79,3 +79,12 @@ test("changing and deleting keep people and check the input", async () => {
   for (let i = 0; i < 2; i++) await as.mutation(api.invVolunteers.remove, { shiftId });
   expect((await as.query(api.invVolunteers.list, {})).shifts).toEqual([]);
 });
+
+test("two people can change different parts of one shift", async () => {
+  const t = await setupWithEvent();
+  const { as } = await staff(t, "organizer");
+  const shiftId = await as.mutation(api.invVolunteers.add, { ...shift("Parking", 8, 10), place: "Gate" });
+  await as.mutation(api.invVolunteers.edit, { shiftId, fields: { needed: 5 } });
+  await as.mutation(api.invVolunteers.edit, { shiftId, fields: { endMin: 24 * 60 } });
+  expect(await t.run((ctx) => ctx.db.get("invShifts", shiftId))).toMatchObject({ title: "Parking", place: "Gate", startMin: 480, endMin: 1440, needed: 5 });
+});

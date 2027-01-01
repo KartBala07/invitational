@@ -66,6 +66,14 @@ export async function teamContacts(ctx: QueryCtx | MutationCtx, teamId: Id<"invT
   return [...rows.filter((r) => r.source !== "checkin"), ...rows.filter((r) => r.source === "checkin")];
 }
 
+/** Change only the typed fields of a saved contact, so two people can fix different ones. */
+export async function mergeContact(
+  saved: Doc<"invContacts"> | undefined, typed: { contactName?: string; contactEmail?: string; contactPhone?: string },
+): Promise<Checked<Contact>> {
+  const old = saved && (await readContact(saved));
+  return cleanContact({ name: typed.contactName ?? old?.name, email: typed.contactEmail ?? old?.email, phone: typed.contactPhone ?? old?.phone }, "either");
+}
+
 /** Save a new main contact in place of the old one. Check-in contacts stay as extras. */
 export async function replaceMainContact(ctx: MutationCtx, teamId: Id<"invTeams">, contact: Contact, source: Source): Promise<void> {
   const old = (await teamContacts(ctx, teamId)).filter((r) => r.source !== "checkin");
