@@ -38,6 +38,27 @@ The address is in the summary of the finished Deploy run.
 
 Steps 6 and 10 matter most. Nobody has tried a real phone camera, and the live test behind step 10 was blocked.
 
+## The 10 "done" items
+
+Checked from a fresh copy of commit `f249f63` by an agent that didn't build the app. Install, lint, type check, 648 tests and build all passed. Only documents have changed since. **Eight items passed. Items 6 and 7 still need live checks that wait for your yes.**
+
+| # | Item | Result | Proof |
+|---|---|---|---|
+| 1 | The TV changes within 5 seconds | Passed | 6 calls to two TVs, slowest 2.9 seconds |
+| 2 | The TV recovers by itself | Passed | Real 605-second outage: caught up within 4.2 seconds. 25-second server stop: within 10 seconds |
+| 3 | Old browsers, and readable at both sizes | Passed | `tests/unit/tv-build.test.ts`, [1080p](screenshots/tv-board.png), [720p](screenshots/tv-board-720p.png) |
+| 4 | Check-in from the QR code, no account | Passed | Link read from the QR picture by software, team 9992 checked in |
+| 5 | Two taps at once move one match | Passed | 6 of 6 rounds, taps 0.5 to 3.2 ms apart |
+| 6 | Old QR code, unpaired TV and removed person stop at once | **Automated tests only** | `checkin.test.ts`, `tv.test.ts`, `staff.test.ts`, `accounts.test.ts` in `tests/convex` |
+| 7 | No contact details leak | Public pages and TV passed. **Volunteer accounts: automated tests only** | 75 public answers and 26 TV replies searched. `teams.test.ts`, `checkin.test.ts`, `teamlinks.test.ts` |
+| 8 | Registration, schedule, issues, announcements, volunteers | Passed | Part of item 9's run |
+| 9 | A full pretend event day | Passed | 28 of 28 steps at phone width and again at laptop width, no page errors |
+| 10 | Fresh copy passes, merge guide written | Passed | The agent followed [MERGE.md](MERGE.md) in a made-up app. It found three small gaps, now filled |
+
+## AI help (optional, off)
+
+It can put schedule fixes in order, draft emails to copy, and summarize the day. It needs a paid key, so it's off and hidden. It was tested with a stand-in, never with the real service. To turn it on, see [DEPLOY.md](DEPLOY.md).
+
 ## Screenshots
 
 | TV | Queue | Check-in | Today |
@@ -47,7 +68,7 @@ Steps 6 and 10 matter most. Nobody has tried a real phone camera, and the live t
 ## Known problems
 
 - At very large text on a very narrow phone, Teams, a team's page and TVs scroll sideways.
-- If a phone's Wi-Fi dies silently and nobody taps anything, it can show an old match for about a minute before it warns you.
+- If the connection dies silently and nobody taps anything, a page can show an old match for about a minute before it warns you.
 - Long announcements are small on the TV.
 - The demo looks slightly wrong if you load it between 12:00 and 12:02 AM.
 - The security tester's final report claimed more than it had tested, so its commands were checked and the overstated parts were run again. They passed. Still not tried on the running app: changing someone's role while they're signed in, changing a password, and the limits on check-in, registration and TV pairing. Automated tests cover some of this.

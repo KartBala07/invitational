@@ -62,8 +62,11 @@ Each module has the public functions for one page. Names ending in `*` are inter
 3. Change `v.id("invUsers")` in the schema to the way your app refers to a person. Fields: `handledBy`, `createdBy`, `approvedBy`, `reportedBy`, `ownerId`, `people` and `by`. The compiler lists every place.
 4. Delete `invAccounts.ts`, `invStaff.ts`, `invDemo.ts`, `auth.ts` and `SETUP_CODE`. In `src/features/invitational/accounts/`, delete everything **except** `SettingsPage.tsx` and `HistoryPage.tsx`. In `SettingsPage.tsx`, remove `DemoSection`.
    - The pages learn who is signed in from `shared/useMe.ts`, which calls `invAccounts.me`. Add a small `me` query of your own that returns `getStaff(ctx)`'s `name` and `role`, or null, and call that instead.
+   - In `invEvent.ts`, delete the loop that moves event codes in `invUsers`. In `invRetention.ts`, take `invInvites` out of `LINK_TABLES`, `deleteOldLinks` and its default.
    - `StaffLayout.tsx` and `routes.tsx` are this app's menu and addresses. Use your own, and keep `PageProblem` and `ConnectionNote` around the pages.
 5. Keep the role tests. They run functions as every role, so they will tell you if the new checks let someone through. First rewrite the `staff()` helper in `tests/convex/setup.ts`: it signs in through `invAccounts.signInWithCode`, which step 4 deletes. Make it return `t.withIdentity(...)` with the identity your sign-in produces.
+   - Delete the tests for what you deleted: `accounts`, `accounts-review`, `staff` and `demo`.
+   - These other tests also call account code or read account tables, so cut or rewrite those parts: `announcements`, `history`, `issues`, `queue`, `retention`, `schedule`, `security-core`, `settings`, `today` and `volunteers`. Keep every check on who may do what.
 
 **People without Grove accounts** still need four things, which don't depend on the sign-in: public registration, the check-in QR code, private team links and the TV. They use their own random tokens.
 
@@ -102,17 +105,17 @@ Full details are in [SECURITY.md](SECURITY.md).
 
 ## Suggested order of small pull requests
 
-Each one builds on the ones before it. On January 1, 2027 each step was type checked by itself with exactly these files. Nobody has run them inside a team app.
+Each one builds on the ones before it. On January 1, 2027 an independent reviewer built all nine in order inside a made-up host app. The app code in steps 1 to 8 type checked. The tests needed the edits described above. Nobody has run them inside a real team app or with the real Grove SDK.
 
 1. All the `inv*` tables you keep (empty ones do no harm), your sign-in in `access.ts`, the shared rules in `convex/invLib` with their unit tests, and the rate-limiter component. No pages.
-2. `invEvent.ts`, `invHistoryLog.ts`, `invQueue.ts` and `invMatches.ts` with the test helper and their tests. The files in `shared/`, and the Matches, Settings and History pages.
+2. `invEvent.ts`, `invHistoryLog.ts`, `invQueue.ts` and `invMatches.ts` with the test helper and their tests. The files in `shared/`, and the Matches, Settings and History pages. Two tests in `queue.test.ts` use `invBoard`, so move them to step 4.
 3. The Queue page.
 4. The TV: pairing, board, page, its hosting and routes, and the backend files `invAnnouncements.ts` and `invIssues.ts` that the board needs. From `crons.ts`, only the TV job. **After this one you can run a queuing room**, once teams are in `invTeams`.
 5. The backend for teams and contacts: `invTeams.ts`, `invRetention.ts` and the other two daily jobs. Review this one most carefully.
 6. Check-in, registration and team links, with the team pages and the public pages.
 7. Schedule and Today, with `invVolunteers.ts`, which Today reads.
 8. The issues and announcements pages.
-9. Volunteer gaps read from Outreach, then remove `invVolunteers.ts`.
+9. Volunteer gaps read from Outreach, then remove `invVolunteers.ts` and update `today.test.ts`, which calls it.
 
 ## Known differences from a team app
 
