@@ -16,3 +16,6 @@
 - Forms that send every box undo a colleague's change. Rule: keep only what was typed, show live data in the rest, and merge on the server.
 - A list that moves up puts a different button under the finger. Rule: guard taps by place and time, not by button.
 - "The next match" meant "the next number". Rule: define "next" as "not played yet", and test going back as well as forward.
+- A test sorted file names that start with a content hash, so it broke when the content changed. Rule: never let a test depend on the order of hashed names.
+- Passing the exact time to a query means its answer is never reused. Rule: round the time, and add the exact time outside the query.
+- The TV checked the page before reloading, but not the page's files. Rule: before giving up a working screen, fetch everything the next one needs.
