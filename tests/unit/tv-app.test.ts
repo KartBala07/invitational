@@ -20,6 +20,7 @@ class World {
   storageWorks = true;
   view: View | null = null;
   reloads = 0;
+  wentTo = "";
   requests: { at: number; path: string }[] = [];
   open = 0;
   mostOpen = 0;
@@ -43,7 +44,7 @@ class World {
   secret() { return String(++this.made).padStart(43, "x"); }
   serve({ path, token, body }: Request): Reply {
     const ok = (value: unknown, status = 200) => ({ status, text: JSON.stringify(value) });
-    if (path === "/tv") return { status: 200, text: `<html>${PAGE_MARK}${filesOf(this.build).join(" ")}</html>` };
+    if (path.startsWith("/tv?v=")) return { status: 200, text: `<html>${PAGE_MARK}${filesOf(this.build).join(" ")}</html>` };
     if (path.startsWith("/assets/")) return { status: 200, text: path.endsWith(".js") ? "(function(){})()" : "body{}" };
     if (path === "/api/tv/board") return token && this.tokens.has(token) ? ok(this.board()) : ok({ error: "unpaired" }, 401);
     if (path === "/api/tv/pair/start") {
@@ -90,7 +91,7 @@ class World {
       },
       page: "/tv",
       files: filesOf(this.build),
-      reload: () => { this.reloads++; },
+      go: (path) => { this.reloads++; this.wentTo = path; },
       show: (view) => { this.view = view; },
     };
   }
@@ -296,14 +297,15 @@ describe("new versions", () => {
     w.build = "b2";
     w.run(4 * MIN);
     expect(w.reloads).toBe(0);
-    w.override = (r) => (r.path === "/tv" ? { status: 200, text: "<html>Sign in to Wi-Fi</html>" } : null);
+    w.override = (r) => (r.path.startsWith("/tv?") ? { status: 200, text: "<html>Sign in to Wi-Fi</html>" } : null);
     w.run(10 * MIN);
     expect(w.reloads).toBe(0);
-    expect(w.requests.filter((r) => r.path === "/tv").length).toBeLessThanOrEqual(11); // about once a minute
+    expect(w.requests.filter((r) => r.path.startsWith("/tv?")).length).toBeLessThanOrEqual(11); // about once a minute
     expect(w.shown!.staleSince).toBeNull();
     w.override = null;
     w.run(2 * MIN);
     expect(w.reloads).toBe(1);
+    expect(w.requests.map((r) => r.path)).toContain(w.wentTo); // the very address it just fetched
     w.run(HOUR); // even if the reload did nothing
     expect(w.reloads).toBe(1);
   });
@@ -333,11 +335,11 @@ describe("new versions", () => {
   });
   test("an update that doesn't touch the TV page doesn't reload it", () => {
     const { w } = paired();
-    w.override = (r) => (r.path === "/tv" ? { status: 200, text: PAGE_MARK + filesOf("b1").join(" ") } : null);
+    w.override = (r) => (r.path.startsWith("/tv?") ? { status: 200, text: PAGE_MARK + filesOf("b1").join(" ") } : null);
     w.build = "b2";
     w.run(HOUR);
     expect(w.reloads).toBe(0);
-    expect(w.requests.filter((r) => r.path === "/tv").length).toBeLessThanOrEqual(2);
+    expect(w.requests.filter((r) => r.path.startsWith("/tv?")).length).toBeLessThanOrEqual(2);
   });
   test("never while offline", () => {
     const { w } = paired();

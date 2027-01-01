@@ -4,6 +4,7 @@ import { MenuIcon, XIcon } from "lucide-react";
 import { Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, Navigate, NavLink, Outlet, useLocation } from "react-router";
 import { Button } from "@/components/ui/button";
+import { Waiting } from "./shared/ConnectionNote";
 import { PageProblem } from "./shared/PageProblem";
 import { HeaderTitle, Loading, Page } from "./shared/ui";
 import { isOrganizer, useMe } from "./shared/useMe";
@@ -26,7 +27,7 @@ export function StaffLayout() {
     window.addEventListener("keydown", close);
     return () => window.removeEventListener("keydown", close);
   }, [open]);
-  if (me === undefined) return <Loading />;
+  if (me === undefined) return <Waiting />;
   if (me === null) return <Navigate to="/signin" replace />;
   const more = [...MORE, ...(isOrganizer(me) ? ORGANIZER : [])];
   const link = ({ isActive }: { isActive: boolean }) =>
@@ -56,7 +57,7 @@ export function StaffLayout() {
           </nav>
         )}
       </header>
-      <main id="main" tabIndex={-1} className="flex-1 outline-none"><HeaderTitle value={{ title: here, inTab: MAIN.some(([, label]) => label === here) }}><PageProblem><Suspense fallback={<Loading />}><Outlet /></Suspense></PageProblem></HeaderTitle></main>
+      <main id="main" tabIndex={-1} className="flex-1 outline-none"><HeaderTitle value={{ title: here, inTab: MAIN.some(([, label]) => label === here) }}><PageProblem><Suspense fallback={<Waiting />}><Outlet /></Suspense></PageProblem></HeaderTitle></main>
     </div>
   );
 }

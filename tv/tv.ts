@@ -51,7 +51,7 @@ const env: Env = {
   page: location.pathname,
   files: [].slice.call(document.querySelectorAll("script[src], link[rel=stylesheet]"))
     .map((el: Element) => el.getAttribute("src") || el.getAttribute("href") || ""),
-  reload: () => location.reload(),
+  go: (path) => location.replace(path),
   show: createRenderer(document, location.host),
 };
 

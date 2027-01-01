@@ -31,6 +31,8 @@ export function fileFor(pathname: string): string | null {
 }
 
 /** Names that change with their content: Vite's files and the TV's. The TV needs them kept, so a reload works without the network. */
+/** The TV fetches a new version at /tv?v=..., then goes to it. Kept for that moment, it opens even if the network drops. */
+const SHORTLY = "private, max-age=60";
 const isHashed = (path: string) => /^\/assets\/(?:.+-[\w-]{8}|tv-[\da-f]{10})\.[a-z0-9]+$/i.test(path);
 
 /** ETags may come back as a list, and weakened by a proxy. */
@@ -47,7 +49,8 @@ function plain(status: number, message: string, extra: Record<string, string> = 
 
 /** Public: these are the site's files, the same for everyone. */
 export const serveSite = httpAction(async (ctx, request) => {
-  const path = fileFor(new URL(request.url).pathname);
+  const url = new URL(request.url);
+  const path = fileFor(url.pathname);
   if (path === null) return plain(404, "Not found");
   try {
     const asset = await ctx.runQuery(components.staticHosting.lib.resolveAssetForHttp, { path, spaFallback: true });
@@ -60,7 +63,7 @@ export const serveSite = httpAction(async (ctx, request) => {
     const kind: PageKind = !isPage ? "data" : path === "/tv.html" ? "tv" : "app";
     const headers: Record<string, string> = {
       ...securityHeaders(kind, env.CONVEX_CLOUD_URL),
-      "Cache-Control": isHashed(path) && !isPage ? FOREVER : REVALIDATE,
+      "Cache-Control": isHashed(path) && !isPage ? FOREVER : kind === "tv" && url.searchParams.has("v") ? SHORTLY : REVALIDATE,
       ...(asset.etag ? { ETag: asset.etag } : {}),
     };
     if (asset.etag && etagMatches(request.headers.get("If-None-Match"), asset.etag)) {
@@ -77,6 +80,7 @@ export const serveSite = httpAction(async (ctx, request) => {
 
 /** Anything that isn't a read. */
 export const refuseOther = httpAction((_ctx, request) => {
-  const path = fileFor(new URL(request.url).pathname);
+  const url = new URL(request.url);
+  const path = fileFor(url.pathname);
   return Promise.resolve(path === null ? plain(404, "Not found") : plain(405, "Not allowed", { Allow: "GET, HEAD" }));
 });

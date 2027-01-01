@@ -113,7 +113,7 @@ test("opened without a connection, it says so instead of only loading", () => {
   try {
     delete server.queries["invQueue:state"];
     server.connection = { ...online, hasEverConnected: false, isWebSocketConnected: false };
-    render(<MemoryRouter><QueuePage /></MemoryRouter>);
+    render(<MemoryRouter initialEntries={["/app/queue"]}><QueuePage /></MemoryRouter>);
     act(() => { vi.advanceTimersByTime(3100); });
     expect(screen.getByRole("status").textContent).toContain("No connection");
   } finally { vi.useRealTimers(); }

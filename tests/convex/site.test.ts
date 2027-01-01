@@ -66,6 +66,10 @@ test("files with a content hash are kept for good, others are checked each time"
   expect(await script.text()).toBe("the script");
   expect(script.headers.get("Cache-Control")).toContain("immutable");
   expectHeaders(script, "data");
+  // Only the address a TV fetches just before going to it may come from the cache.
+  expect((await t.fetch("/tv?v=b2")).headers.get("Cache-Control")).toBe("private, max-age=60");
+  expect((await t.fetch("/tv")).headers.get("Cache-Control")).toContain("must-revalidate");
+  expect((await t.fetch("/?v=b2")).headers.get("Cache-Control")).toContain("must-revalidate");
   const icon = await t.fetch("/favicon.svg");
   expect(icon.headers.get("Cache-Control")).not.toContain("immutable");
   // A page shown for an unknown address must never be kept for good.

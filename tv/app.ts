@@ -18,11 +18,12 @@ export type Env = {
   send(request: Request, done: (status: number, text: string) => void): () => void;
   load(key: string): string | null;
   save(key: string, value: string | null): void;
-  /** Where this page came from, to check it is there before reloading. */
+  /** The address of this page, without anything after "?". */
   page: string;
   /** The script and style this page is running, as tv.html names them. The names change with their contents. */
   files: string[];
-  reload(): void;
+  /** Leave for a page that is already in the browser's cache. */
+  go(path: string): void;
   show(view: View): void;
 };
 export type View =
@@ -152,12 +153,14 @@ export function startApp(env: Env): { /** Ask again now, for example when the ne
       && shouldReload({ first: firstBuild, build, alreadyTried: triedBuilds(), upFor: now - startedAt });
   }
   /**
-   * A reload that fails would leave an error page or a dead board up for good. So fetch the page
-   * and its files first, which also puts the files in the browser's cache, and only then reload.
+   * A page that fails to load would leave an error or a dead board up for good. So fetch the new
+   * page and its files first, which keeps them in the browser's cache. Then go to that same address.
+   * It's a move to a new address, not a reload, because a reload always asks the network again.
    */
   function checkThenReload(build: string) {
     reloadCheckedAt = env.now();
-    ask({ method: "GET", path: env.page }, (status, text) => {
+    const page = env.page + "?v=" + encodeURIComponent(build);
+    ask({ method: "GET", path: page }, (status, text) => {
       const files = text.match(/\/assets\/tv-[0-9a-f]+\.(?:css|js)/g) || [];
       if (status !== 200 || text.indexOf(PAGE_MARK) < 0 || files.length !== 2) return finished(true);
       if (files.every((file) => env.files.indexOf(file) >= 0)) {
@@ -168,7 +171,7 @@ export function startApp(env: Env): { /** Ask again now, for example when the ne
         finished(true); // keep polling whatever happens next
         if (!good) return;
         env.save(TRIED, JSON.stringify({ builds: triedBuilds().concat(build).slice(-20) }));
-        env.reload();
+        env.go(page);
       });
     });
   }

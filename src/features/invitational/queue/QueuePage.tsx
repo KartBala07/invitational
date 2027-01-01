@@ -6,8 +6,9 @@ import { Button } from "@/components/ui/button";
 import { api } from "../../../../convex/_generated/api";
 import { matchName } from "../../../../convex/invLib/matches";
 import { messageFor } from "../shared/errors";
-import { Confirm, Empty, Loading, Page, Section } from "../shared/ui";
+import { Confirm, Empty, Page, Section } from "../shared/ui";
 import { useAct } from "../shared/useAct";
+import { Waiting } from "../shared/ConnectionNote";
 import { useConnection } from "../shared/useConnection";
 import { isOrganizer, useMe } from "../shared/useMe";
 import { JumpPanel } from "./JumpPanel";
@@ -40,7 +41,7 @@ const missingFrom = (match: Match | null) => (match ? [...match.red, ...match.bl
 export default function QueuePage() {
   const queue = useQuery(api.invQueue.state, {});
   const trouble = useConnection();
-  if (queue === undefined) return trouble ? <p role="status" className="p-4 font-medium text-attention">{trouble}</p> : <Loading />;
+  if (queue === undefined) return <Waiting />;
   return <QueueScreen queue={queue} trouble={trouble} />;
 }
 

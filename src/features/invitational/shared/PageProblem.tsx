@@ -1,4 +1,4 @@
-import { Component, type ReactNode } from "react";
+import { Component, useState, type ReactNode } from "react";
 import { useLocation } from "react-router";
 import { Button } from "@/components/ui/button";
 import { Page } from "./ui";
@@ -19,10 +19,22 @@ class Boundary extends Component<Props, State> {
     return (
       <Page title="Couldn't open this page">
         <p className="mb-4">The app may have been updated, or the connection dropped. Check the connection, then reload.</p>
-        <Button onClick={() => location.reload()}>Reload</Button>
+        <ReloadButton />
       </Page>
     );
   }
+}
+
+/** Reloading without a connection would leave the app for the browser's own error page. */
+function ReloadButton() {
+  const [offline, setOffline] = useState(false);
+  async function reload() {
+    setOffline(false);
+    const there = await fetch("/", { cache: "no-store" }).then((r) => r.ok, () => false);
+    if (there) location.reload();
+    else setOffline(true);
+  }
+  return <><Button onClick={() => void reload()}>Reload</Button>{offline && <p role="alert" className="mt-3">Still no connection. Try again in a moment.</p>}</>;
 }
 
 /** Shows a way forward instead of a blank screen when a page can't be loaded or drawn. */

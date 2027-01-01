@@ -20,6 +20,9 @@ test("a page whose file can't be fetched shows a way forward, and other pages st
   );
   expect(await screen.findByText("Couldn't open this page")).toBeTruthy();
   expect(screen.getByRole("button", { name: "Reload" })).toBeTruthy();
+  vi.spyOn(globalThis, "fetch").mockRejectedValue(new TypeError("offline"));
+  await userEvent.click(screen.getByRole("button", { name: "Reload" }));
+  expect(screen.getByRole("alert").textContent).toContain("Still no connection");
   await userEvent.click(screen.getByRole("link", { name: "Fine" }));
   expect(screen.getByText("All good")).toBeTruthy();
 });
