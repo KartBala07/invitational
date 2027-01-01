@@ -1,0 +1,14 @@
+{
+  "env": {
+    "CLAUDE_AUTOCOMPACT_PCT_OVERRIDE": "60",
+    "CONVEX_AGENT_MODE": "anonymous"
+  },
+  "permissions": {
+    "deny": [
+      "AskUserQuestion",
+      "Bash(gh repo edit:*)",
+      "Bash(gh repo delete:*)",
+      "Bash(git push --force:*)"
+    ]
+  }
+}
