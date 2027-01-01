@@ -1,4 +1,13 @@
 /* eslint-disable */
+/**
+ * Generated `api` utility.
+ *
+ * THIS CODE IS AUTOMATICALLY GENERATED.
+ *
+ * To regenerate, run `npx convex dev`.
+ * @module
+ */
+
 import type * as access from "../access.js";
 import type * as auth from "../auth.js";
 import type * as crons from "../crons.js";
@@ -11,10 +20,12 @@ import type * as invDemo from "../invDemo.js";
 import type * as invEvent from "../invEvent.js";
 import type * as invHistoryLog from "../invHistoryLog.js";
 import type * as invIssues from "../invIssues.js";
+import type * as invLib_board from "../invLib/board.js";
 import type * as invLib_errors from "../invLib/errors.js";
 import type * as invLib_fieldCrypto from "../invLib/fieldCrypto.js";
 import type * as invLib_history from "../invLib/history.js";
 import type * as invLib_limits from "../invLib/limits.js";
+import type * as invLib_schedule from "../invLib/schedule.js";
 import type * as invLib_time from "../invLib/time.js";
 import type * as invLib_tokens from "../invLib/tokens.js";
 import type * as invLib_validate from "../invLib/validate.js";
@@ -30,42 +41,73 @@ import type * as invToday from "../invToday.js";
 import type * as invTv from "../invTv.js";
 import type * as invVolunteers from "../invVolunteers.js";
 
-import type { ApiFromModules, FilterApi, FunctionReference } from "convex/server";
+import type {
+  ApiFromModules,
+  FilterApi,
+  FunctionReference,
+} from "convex/server";
 
 declare const fullApi: ApiFromModules<{
-  "access": typeof access;
-  "auth": typeof auth;
-  "crons": typeof crons;
-  "http": typeof http;
-  "invAccounts": typeof invAccounts;
-  "invAnnouncements": typeof invAnnouncements;
-  "invBoard": typeof invBoard;
-  "invCheckIn": typeof invCheckIn;
-  "invDemo": typeof invDemo;
-  "invEvent": typeof invEvent;
-  "invHistoryLog": typeof invHistoryLog;
-  "invIssues": typeof invIssues;
+  access: typeof access;
+  auth: typeof auth;
+  crons: typeof crons;
+  http: typeof http;
+  invAccounts: typeof invAccounts;
+  invAnnouncements: typeof invAnnouncements;
+  invBoard: typeof invBoard;
+  invCheckIn: typeof invCheckIn;
+  invDemo: typeof invDemo;
+  invEvent: typeof invEvent;
+  invHistoryLog: typeof invHistoryLog;
+  invIssues: typeof invIssues;
+  "invLib/board": typeof invLib_board;
   "invLib/errors": typeof invLib_errors;
   "invLib/fieldCrypto": typeof invLib_fieldCrypto;
   "invLib/history": typeof invLib_history;
   "invLib/limits": typeof invLib_limits;
+  "invLib/schedule": typeof invLib_schedule;
   "invLib/time": typeof invLib_time;
   "invLib/tokens": typeof invLib_tokens;
   "invLib/validate": typeof invLib_validate;
-  "invMatches": typeof invMatches;
-  "invQueue": typeof invQueue;
-  "invRegistration": typeof invRegistration;
-  "invRetention": typeof invRetention;
-  "invSchedule": typeof invSchedule;
-  "invStaff": typeof invStaff;
-  "invTeamLinks": typeof invTeamLinks;
-  "invTeams": typeof invTeams;
-  "invToday": typeof invToday;
-  "invTv": typeof invTv;
-  "invVolunteers": typeof invVolunteers;
+  invMatches: typeof invMatches;
+  invQueue: typeof invQueue;
+  invRegistration: typeof invRegistration;
+  invRetention: typeof invRetention;
+  invSchedule: typeof invSchedule;
+  invStaff: typeof invStaff;
+  invTeamLinks: typeof invTeamLinks;
+  invTeams: typeof invTeams;
+  invToday: typeof invToday;
+  invTv: typeof invTv;
+  invVolunteers: typeof invVolunteers;
 }>;
-export declare const api: FilterApi<typeof fullApi, FunctionReference<any, "public">>;
-export declare const internal: FilterApi<typeof fullApi, FunctionReference<any, "internal">>;
+
+/**
+ * A utility for referencing Convex functions in your app's public API.
+ *
+ * Usage:
+ * ```js
+ * const myFunctionReference = api.myModule.myFunction;
+ * ```
+ */
+export declare const api: FilterApi<
+  typeof fullApi,
+  FunctionReference<any, "public">
+>;
+
+/**
+ * A utility for referencing Convex functions in your app's internal API.
+ *
+ * Usage:
+ * ```js
+ * const myFunctionReference = internal.myModule.myFunction;
+ * ```
+ */
+export declare const internal: FilterApi<
+  typeof fullApi,
+  FunctionReference<any, "internal">
+>;
+
 export declare const components: {
   auth: import("@convex-dev/auth/_generated/component.js").ComponentApi<"auth">;
   authPassword: import("@convex-dev/auth/components/password/_generated/component.js").ComponentApi<"authPassword">;
