@@ -6,6 +6,6 @@ const crons = cronJobs();
 // Times are UTC: the small hours in California.
 crons.cron("delete team contacts after the event", "15 10 * * *", internal.invRetention.deleteContacts, {});
 crons.cron("delete old links", "45 10 * * *", internal.invRetention.deleteOldLinks, {});
-// LEAD: add the TV builder's cleanup of expired pairings from invTv.ts here.
+crons.interval("delete expired TV pairings", { hours: 1 }, internal.invTv.cleanup, {});
 
 export default crons;

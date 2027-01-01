@@ -38,7 +38,7 @@ export function liveChecks(siteUrl: string, cloudUrl: string): Check[] {
       need(!html.includes('id="root"'), "is the app's page, not the TV page");
     } },
     { name: "A TV gets a pairing code", run: async (get) => {
-      const reply = await get(`${siteUrl}/api/tv/pair/start`, { method: "POST" });
+      const reply = await get(`${siteUrl}/api/tv/pair/start`, { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
       need(reply.status === 200, `answered ${reply.status}`);
       const body = await reply.json() as { code?: unknown } | null;
       need(typeof body?.code === "string" && /^[A-Z0-9]{6}$/.test(body.code), "didn't give a six-character code");

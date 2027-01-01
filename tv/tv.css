@@ -1,0 +1,66 @@
+/*
+ * For Chromium 53: no grid, gap, variables, min()/max()/clamp(), nesting or inset.
+ * 1rem is 1/100 of the screen's width, or less on a screen wider than 16:9, so
+ * type and rows shrink together and nothing ever scrolls.
+ */
+html { font-size: 1vw; }
+@media (min-aspect-ratio: 16/9) { html { font-size: 1.7778vh; } }
+* { box-sizing: border-box; }
+html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: #0b0d10; color: #ffffff; cursor: none; }
+body { position: relative; font-family: Roboto, Arial, Helvetica, sans-serif; font-weight: bold; line-height: 1.1; }
+.small { color: #b9c1cb; letter-spacing: 0.1em; }
+.red { color: #ff8a80; }
+.blue { color: #82b8ff; }
+
+#starting, #pairing, #board { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+#starting { padding: 20vh 10% 0; font-size: 3rem; line-height: 1.4; }
+
+#pairing { padding: 8vh 4% 0; text-align: center; }
+#pair-title { font-size: 4rem; }
+#code { height: 34vh; line-height: 34vh; font-size: 17rem; letter-spacing: 0.08em; white-space: nowrap; color: #ffd54a; }
+#code-help { font-size: 3.4rem; line-height: 1.6; font-weight: normal; }
+#pair-note { margin-top: 2vh; font-size: 3rem; color: #ffd54a; }
+
+#top { position: absolute; top: 3vh; left: 3%; right: 3%; height: 7vh; line-height: 7vh; font-size: 2.8rem; white-space: nowrap; }
+#top-field { position: absolute; left: 0; width: 54%; overflow: hidden; text-overflow: ellipsis; }
+#field.long { font-size: 2.1rem; }
+#top-field .small { margin-right: 1rem; font-size: 2.2rem; }
+#delay { position: absolute; right: 20rem; }
+#clock { position: absolute; right: 0; font-size: 3.6rem; }
+#stale { position: absolute; z-index: 1; top: 11vh; right: 3%; height: 7vh; line-height: 7vh; padding: 0 1.5rem; font-size: 2.8rem; white-space: nowrap; background: #ffd54a; color: #000000; }
+
+#now-queuing { position: absolute; top: 12vh; left: 3%; height: 5vh; line-height: 5vh; font-size: 2.6rem; }
+#match { position: absolute; top: 17.5vh; left: 3%; right: 3%; height: 13vh; line-height: 13vh; font-size: 7rem; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#match.medium { font-size: 5rem; }
+#match.long { font-size: 3.6rem; }
+
+.alliance { position: absolute; left: 3%; right: 3%; height: 27vh; padding-top: 2vh; border-top: 2px solid #3a424d; }
+#red-row { top: 32vh; }
+#blue-row { top: 59vh; }
+.has-alert .alliance { height: 21.5vh; padding-top: 0.5vh; }
+.has-alert #red-row { top: 30.5vh; }
+.has-alert #blue-row { top: 52vh; }
+.side { float: left; width: 15%; font-size: 4.4rem; line-height: 15.5vh; }
+.team { float: left; width: 28.33%; padding-right: 1.5rem; }
+.n { height: 15.5vh; line-height: 15.5vh; font-size: 8.6rem; white-space: nowrap; }
+.t { height: 5vh; line-height: 5vh; font-size: 2.3rem; font-weight: normal; color: #dfe4ea; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+#message { position: absolute; top: 30vh; left: 3%; right: 3%; height: 42vh; text-align: center; overflow: hidden; }
+#event-name { font-size: 4rem; color: #b9c1cb; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#message-text { margin-top: 4vh; font-size: 6rem; }
+
+#alert { display: none; position: absolute; top: 74vh; left: 3%; right: 3%; height: 11.5vh; padding: 0 1.5rem; overflow: hidden; background: #ffd54a; color: #000000; }
+.has-alert #alert { display: table; table-layout: fixed; width: 94%; }
+#alert-text { display: table-cell; vertical-align: middle; height: 11.5vh; font-size: 3.4rem; }
+#alert-text.medium { font-size: 2.6rem; }
+#alert-text.long { font-size: 1.9rem; }
+
+#next { position: absolute; bottom: 3vh; left: 3%; right: 3%; height: 9vh; line-height: 9vh; border-top: 2px solid #3a424d; font-size: 2.5rem; white-space: nowrap; }
+#next-title { position: absolute; left: 0; color: #b9c1cb; }
+#next-items { position: absolute; left: 9rem; right: 0; height: 9vh; overflow: hidden; }
+.item { display: inline-block; max-width: 100%; padding-right: 4rem; vertical-align: top; }
+.item span { display: inline-block; vertical-align: top; margin-right: 0.8rem; }
+.item .nums { margin-right: 1.6rem; word-spacing: 0.15em; }
+.item .item-match { max-width: 24rem; margin-right: 1.6rem; overflow: hidden; text-overflow: ellipsis; }
+
+.off { display: none; }

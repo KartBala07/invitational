@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="application-name" content="citrus-tv-board">
+<title>Queue board</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="%CSS%">
+</head>
+<body>
+<div id="starting">Starting. If this message stays, this TV's browser is too old. Plug in another device instead.</div>
+
+<div id="pairing" class="off">
+  <div id="pair-title">Connect this TV</div>
+  <div id="code"></div>
+  <div id="code-help">
+    <div>On a phone, sign in at <b id="host"></b></div>
+    <div>Open <b>More</b>, then <b>TVs</b>, and type this code.</div>
+  </div>
+  <div id="pair-note"></div>
+</div>
+
+<div id="board" class="off">
+  <div id="top">
+    <div id="top-field"><span class="small">ON THE FIELD</span> <span id="field"></span></div>
+    <div id="delay"></div>
+    <div id="clock"></div>
+  </div>
+  <div id="stale"></div>
+  <div id="queuing">
+    <div class="small" id="now-queuing">NOW QUEUING</div>
+    <div id="match"></div>
+    <div class="alliance" id="red-row">
+      <div class="side red">RED</div>
+      <div class="team"><div class="n" id="red0n"></div><div class="t" id="red0t"></div></div>
+      <div class="team"><div class="n" id="red1n"></div><div class="t" id="red1t"></div></div>
+      <div class="team"><div class="n" id="red2n"></div><div class="t" id="red2t"></div></div>
+    </div>
+    <div class="alliance" id="blue-row">
+      <div class="side blue">BLUE</div>
+      <div class="team"><div class="n" id="blue0n"></div><div class="t" id="blue0t"></div></div>
+      <div class="team"><div class="n" id="blue1n"></div><div class="t" id="blue1t"></div></div>
+      <div class="team"><div class="n" id="blue2n"></div><div class="t" id="blue2t"></div></div>
+    </div>
+  </div>
+  <div id="message">
+    <div id="event-name"></div>
+    <div id="message-text"></div>
+  </div>
+  <div id="alert"><div id="alert-text"></div></div>
+  <div id="next"><div id="next-title">NEXT</div><div id="next-items"></div></div>
+</div>
+<script src="%JS%"></script>
+</body>
+</html>
