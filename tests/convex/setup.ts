@@ -40,7 +40,9 @@ export async function setupWithEvent() {
 let counter = 0;
 /** A really signed-in staff member with the given role (through an event code, then the role is set). */
 export async function staff(t: T, role: Doc<"invUsers">["role"] = "organizer", name = `Test ${role} ${++counter}`) {
-  const code = `TESTCODE${String(2222 + counter++)}`.replace(/[01ILOU]/g, "X");
+  // Unique per person, and only characters real codes use: base 20 in letters that are all allowed.
+  const n = ++counter;
+  const code = `TESTCDE${[0, 1, 2, 3, 4].map((i) => "ABCDEFGHJKMNPQRSTVWX"[Math.floor(n / 20 ** i) % 20]).join("")}`;
   const id = await t.run(async (ctx) =>
     ctx.db.insert("invUsers", {
       name, role: "queuer", active: true, cryptoId: `test-${counter}`,

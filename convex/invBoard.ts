@@ -8,7 +8,7 @@ import { getEvent } from "./invEvent";
 import { getQueue, matchAt, teamNames, upcoming } from "./invQueue";
 import type { Board, BoardMatch } from "./invLib/board";
 import { notStarted } from "./invLib/queue";
-import { delayMinutes } from "./invLib/schedule";
+import { dayZero, delayMinutes } from "./invLib/schedule";
 import { offsetMinutes } from "./invLib/time";
 
 const vTeam = v.object({ n: v.number(), name: v.string() });
@@ -49,7 +49,7 @@ export const board = internalQuery({
       build, now, utcOffsetMin: offsetMinutes(now, event.timeZone), eventName: event.name,
       phase: queue.finished ? "finished" : notStarted(queue) ? "waiting" : "running",
       onField: onField && show(onField), queuing: queuing && show(queuing), next: next.map(show),
-      delayMin: delayMinutes(blocks, event.startsAt, now), announcement,
+      delayMin: delayMinutes(blocks, dayZero(event), now), announcement,
     };
   },
 });
