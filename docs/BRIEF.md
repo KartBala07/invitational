@@ -6,7 +6,7 @@ You build one part of Citrus Invitational HQ. Read `docs/PLAN.md`, `docs/DESIGN.
 
 1. Work only in your worktree. Don't read, copy or clone any `frc1678` repository or system (only the public `grove-sdk` docs are allowed). Write everything fresh.
 2. No Grove, no Slack, no developer accounts.
-3. Never change repository visibility or collaborators. Don't push. Commit to your branch only.
+3. This repository is public: anyone can read what you commit. Never change its visibility or collaborators. Don't push. Commit to your branch only.
 4. Made-up people only: 555-01xx phones, `example.com` emails, teams 9980 to 9999, made-up team names.
 5. Never print, commit or log a secret.
 6. If a tool call is refused, don't work around it. Report it.
