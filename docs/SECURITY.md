@@ -28,3 +28,8 @@ They are encrypted in transit (HTTPS) and at rest (by Convex). The app also encr
 - Staff display names are not encrypted, because all staff see them. Staff emails are encrypted and looked up by a keyed hash.
 
 **Randomness.** Convex gives each mutation a new 256-bit seed from the server, and `crypto.getRandomValues` draws from a ChaCha12 generator with that seed. The docs list Web Crypto as supported in this runtime but don't say this outright, so it was checked in Convex's published source (`crates/function_runner/src/server.rs`, `crates/isolate/src/ops/crypto.rs`). Convex Auth makes its refresh tokens the same way. Queries and module scope must never make tokens.
+
+## Known limits of sign-in
+
+- Someone who knows a staff email can block **new** sign-ins for it by trying wrong passwords over and over. Open sessions keep working, and it clears a few minutes after they stop. Blocking by email is what stops password guessing. On the day, sign in early, or use an event code for a queuer.
+- There is no password reset, because the app sends no email. An owner removes the person and invites them again. **Have two owners:** a lone owner who forgets the password can't get back in.

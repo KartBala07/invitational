@@ -51,7 +51,7 @@ export function InvitationalRoutes() {
           <Route path="announcements" element={<AnnouncementsPage />} />
           <Route path="volunteers" element={<VolunteersPage />} />
           <Route path="tvs" element={<RequireRole role="organizer"><TvsPage /></RequireRole>} />
-          <Route path="staff" element={<RequireRole role="owner"><StaffPage /></RequireRole>} />
+          <Route path="staff" element={<RequireRole role="organizer"><StaffPage /></RequireRole>} />
           <Route path="settings" element={<RequireRole role="organizer"><SettingsPage /></RequireRole>} />
           <Route path="history" element={<RequireRole role="organizer"><HistoryPage /></RequireRole>} />
           <Route path="account" element={<AccountPage />} />

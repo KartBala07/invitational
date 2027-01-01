@@ -9,7 +9,7 @@ import { isOrganizer, useMe } from "./shared/useMe";
 
 const MAIN = [["today", "Today"], ["queue", "Queue"], ["schedule", "Schedule"], ["teams", "Teams"], ["issues", "Issues"]] as const;
 const MORE = [["announcements", "Announcements"], ["volunteers", "Volunteers"], ["account", "Your account"]] as const;
-const ORGANIZER = [["matches", "Matches"], ["check-in-code", "Check-in QR code"], ["tvs", "TVs"], ["settings", "Settings"], ["history", "History"]] as const;
+const ORGANIZER = [["matches", "Matches"], ["check-in-code", "Check-in QR code"], ["tvs", "TVs"], ["staff", "Staff"], ["settings", "Settings"], ["history", "History"]] as const;
 
 export function StaffLayout() {
   const me = useMe();
@@ -20,7 +20,7 @@ export function StaffLayout() {
   const open = openOn === pathname;
   if (me === undefined) return <Loading />;
   if (me === null) return <Navigate to="/signin" replace />;
-  const more = [...MORE, ...(isOrganizer(me) ? ORGANIZER : []), ...(me.role === "owner" ? ([["staff", "Staff"]] as const) : [])];
+  const more = [...MORE, ...(isOrganizer(me) ? ORGANIZER : [])];
   const link = ({ isActive }: { isActive: boolean }) =>
     cn("flex min-h-11 items-center rounded-md px-3 text-sm font-medium whitespace-nowrap transition-colors",
       isActive ? "bg-muted text-foreground" : "text-muted-foreground hover:text-foreground");
