@@ -1,4 +1,4 @@
-import { useConvexConnectionState, useMutation, useQuery } from "convex/react";
+import { useMutation, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
@@ -8,6 +8,7 @@ import { matchName } from "../../../../convex/invLib/matches";
 import { messageFor } from "../shared/errors";
 import { Confirm, Empty, Loading, Page, Section } from "../shared/ui";
 import { useAct } from "../shared/useAct";
+import { useConnection } from "../shared/useConnection";
 import { isOrganizer, useMe } from "../shared/useMe";
 import { JumpPanel } from "./JumpPanel";
 
@@ -45,7 +46,7 @@ export default function QueuePage() {
 function QueueScreen({ queue }: { queue: Queue }) {
   const { version, onField, queuing, next, finished, hasMatches, canUndo } = queue;
   const organizer = isOrganizer(useMe());
-  const connection = useConvexConnectionState();
+  const trouble = useConnection();
   const justMoved = useJustMoved(version);
   const { act, busy, error, setError } = useAct();
   const callNext = useMutation(api.invQueue.callNext);
@@ -100,9 +101,7 @@ function QueueScreen({ queue }: { queue: Queue }) {
     });
   }
 
-  const message = connection.hasEverConnected && !connection.isWebSocketConnected
-    ? "No connection. Your taps will go through when it's back."
-    : error ?? (note && note.version >= version ? note.text : null)
+  const message = trouble ?? error ?? (note && note.version >= version ? note.text : null)
       ?? (queuing ? (missing.length > 0 ? `Not here yet: ${numbers(missing)}. You can still call the next match.` : "All six teams are here.") : "");
 
   return (
@@ -180,7 +179,7 @@ function QueueScreen({ queue }: { queue: Queue }) {
       <div data-own-tap-guard className="bottom-bar bg-background">
         <div className="mx-auto max-w-4xl px-4 py-2.5">
           <div className="mb-2 flex min-h-12 items-center justify-between gap-3">
-            <p role="status" className={`min-w-0 text-sm wrap-anywhere ${error ? "text-destructive" : ""}`}>{message}</p>
+            <p role="status" className={`min-w-0 text-sm wrap-anywhere ${trouble ? "font-medium text-attention" : error ? "text-destructive" : ""}`}>{message}</p>
             <Button
               variant="outline" disabled={!canUndo || busy}
               onClick={() => { if (ready()) void step(() => undo({ version }), "Took back the last step."); }}

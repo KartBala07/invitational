@@ -26,6 +26,9 @@ const CLEANUP_BATCH = 200;
 // One message, so a guess never learns whether a code existed.
 const CODE_FAILED = "That code isn't working. Type the code on the TV now. Each code works once, for 10 minutes.";
 
+/** An announcement can stay up, or a delay lag, by at most this much. */
+const SAME_MOMENT_MS = 10_000;
+
 const isLive = (tv: Doc<"invTvs">, now: number) => tv.revokedAt === undefined && tv.expiresAt > now;
 
 // ---- What the TV calls -------------------------------------------------------------------------
@@ -158,7 +161,11 @@ export const board = httpAction(async (ctx, request) => {
   const tv = await ctx.runQuery(internal.invTv.checkTv, { tokenHash });
   if (!tv.paired) return error(401, "unpaired");
   if (tv.markSeen && !(await ctx.runMutation(internal.invTv.markSeen, { tokenHash }))) return error(401, "unpaired");
-  return json(200, await ctx.runQuery(internal.invBoard.board, { now: Date.now() }));
+  // Asking about the same moment lets Convex reuse one answer for every TV until something changes,
+  // which saves most of the database reading. Only the clock needs the exact time.
+  const now = Date.now();
+  const data = await ctx.runQuery(internal.invBoard.board, { now: now - (now % SAME_MOMENT_MS) });
+  return json(200, { ...data, now });
 });
 
 // ---- What organizers call ----------------------------------------------------------------------

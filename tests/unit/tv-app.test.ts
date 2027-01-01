@@ -8,6 +8,9 @@ const SEC = 1000, MIN = 60 * SEC, HOUR = 60 * MIN;
 const START = Date.UTC(2027, 1, 6, 16, 0); // 8:00 AM at UTC-8
 type Reply = { status: number; text: string; delay?: number } | "never";
 
+/** What the page of a build names. */
+const filesOf = (build: string) => ["css", "js"].map((kind) => `/assets/tv-${build}.${kind}`);
+
 /** A clock, a browser and a server that does what the real one does. */
 class World {
   now = 0;
@@ -40,7 +43,8 @@ class World {
   secret() { return String(++this.made).padStart(43, "x"); }
   serve({ path, token, body }: Request): Reply {
     const ok = (value: unknown, status = 200) => ({ status, text: JSON.stringify(value) });
-    if (path === "/tv") return { status: 200, text: `<html>${PAGE_MARK}</html>` };
+    if (path === "/tv") return { status: 200, text: `<html>${PAGE_MARK}${filesOf(this.build).join(" ")}</html>` };
+    if (path.startsWith("/assets/")) return { status: 200, text: path.endsWith(".js") ? "(function(){})()" : "body{}" };
     if (path === "/api/tv/board") return token && this.tokens.has(token) ? ok(this.board()) : ok({ error: "unpaired" }, 401);
     if (path === "/api/tv/pair/start") {
       const pollToken = this.secret(), code = `ABC${100 + this.made}`;
@@ -85,6 +89,7 @@ class World {
         if (value === null) this.stored.delete(key); else this.stored.set(key, value);
       },
       page: "/tv",
+      files: filesOf(this.build),
       reload: () => { this.reloads++; },
       show: (view) => { this.view = view; },
     };
@@ -301,6 +306,38 @@ describe("new versions", () => {
     expect(w.reloads).toBe(1);
     w.run(HOUR); // even if the reload did nothing
     expect(w.reloads).toBe(1);
+  });
+  test.each(["js", "css"])("waits while the new page's .%s file can't be fetched, then recovers by itself", (kind) => {
+    const { w } = paired();
+    w.run(6 * MIN);
+    w.build = "b2";
+    for (const bad of ["never", { status: 0, text: "" }, { status: 200, text: "<html>Sign in</html>" }] as const) {
+      w.override = (r) => (r.path.endsWith("." + kind) ? bad : null);
+      w.run(5 * MIN);
+      expect(w.reloads).toBe(0);
+      expect(w.shown!.board.build).toBe("b2"); // still polling
+    }
+    w.override = null;
+    w.run(2 * MIN);
+    expect(w.reloads).toBe(1);
+  });
+  test("a TV that waited at the code during an update gets the new version after pairing", () => {
+    const w = new World();
+    w.boot();
+    w.run(MIN);
+    w.build = "b2";
+    w.run(MIN);
+    w.approve(w.code!);
+    w.run(6 * MIN);
+    expect(w.reloads).toBe(1);
+  });
+  test("an update that doesn't touch the TV page doesn't reload it", () => {
+    const { w } = paired();
+    w.override = (r) => (r.path === "/tv" ? { status: 200, text: PAGE_MARK + filesOf("b1").join(" ") } : null);
+    w.build = "b2";
+    w.run(HOUR);
+    expect(w.reloads).toBe(0);
+    expect(w.requests.filter((r) => r.path === "/tv").length).toBeLessThanOrEqual(2);
   });
   test("never while offline", () => {
     const { w } = paired();

@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { getFunctionName, type FunctionReference } from "convex/server";
 import { MemoryRouter } from "react-router";
@@ -6,11 +6,11 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import QueuePage from "../../src/features/invitational/queue/QueuePage";
 
 type Any = FunctionReference<"query" | "mutation">;
-type Server = { queries: Record<string, unknown>; calls: [string, unknown][]; reply: unknown };
-const server = vi.hoisted((): Server => ({ queries: {}, calls: [], reply: null }));
+type Server = { queries: Record<string, unknown>; calls: [string, unknown][]; reply: unknown; connection: object };
+const server = vi.hoisted((): Server => ({ queries: {}, calls: [], reply: null, connection: {} }));
 vi.mock("convex/react", () => ({
   useQuery: (ref: Any) => server.queries[getFunctionName(ref)],
-  useConvexConnectionState: () => ({ hasEverConnected: true, isWebSocketConnected: true }),
+  useConvexConnectionState: () => server.connection,
   useMutation: (ref: Any) => {
     const run = (args: unknown) => { server.calls.push([getFunctionName(ref), args]); return Promise.resolve(server.reply); };
     return Object.assign(run, { withOptimisticUpdate: () => run });
@@ -29,7 +29,8 @@ const show = (version: number, queuing = 25, here = [9981, 9982, 9983, 9984]) =>
 };
 const button = (name: string | RegExp) => screen.getByRole("button", { name });
 
-beforeEach(() => { server.calls = []; server.reply = { moved: true, message: null, version: 8 }; });
+const online = { hasEverConnected: true, isWebSocketConnected: true, hasInflightRequests: false, timeOfOldestInflightRequest: null };
+beforeEach(() => { server.connection = online; server.calls = []; server.reply = { moved: true, message: null, version: 8 }; });
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
 test("says who is missing in words, and calls anyway", async () => {
@@ -84,4 +85,25 @@ test("skip and jump ask first, and send the version seen when asking", async () 
   expect(server.calls).toEqual([]);
   await userEvent.click(button("Jump to Match 27"));
   expect(server.calls).toEqual([["invQueue:jump", { version: 7, to: 27 }]]);
+});
+
+test("a save that gets no answer for 3 seconds says so, and so does a lost connection", () => {
+  vi.useFakeTimers();
+  try {
+    const { rerender } = render(show(7));
+    const status = () => screen.getByRole("status").textContent;
+    server.connection = { ...online, hasInflightRequests: true, timeOfOldestInflightRequest: new Date() };
+    rerender(show(7));
+    act(() => { vi.advanceTimersByTime(2900); });
+    expect(status()).not.toContain("Not saved yet");
+    act(() => { vi.advanceTimersByTime(200); });
+    expect(status()).toContain("Not saved yet");
+    server.connection = { ...server.connection, isWebSocketConnected: false };
+    rerender(show(7));
+    act(() => { vi.advanceTimersByTime(3100); });
+    expect(status()).toMatch(/^No connection. Not saved yet/);
+    server.connection = online;
+    rerender(show(7));
+    expect(status()).toContain("Not here yet");
+  } finally { vi.useRealTimers(); }
 });

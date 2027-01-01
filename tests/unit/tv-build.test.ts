@@ -1,7 +1,7 @@
 /** The TV page must run on Chromium 53 (2016 smart TVs). Each check is also fed bad samples, to prove it catches them. */
 import { mkdtemp, readdir, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { extname, join } from "node:path";
 import { parse } from "acorn";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { buildTv } from "../../scripts/build-tv";
@@ -120,7 +120,7 @@ describe("the built TV page", () => {
   test("is under 40 kB", () => { expect(sizeProblems(built.html, built.js, built.css)).toEqual([]); });
   test("writes exactly the files the page asks for", async () => {
     expect((await readdir(out)).sort()).toEqual(["assets", "tv.html"]);
-    const assets = (await readdir(join(out, "assets"))).sort();
+    const assets = (await readdir(join(out, "assets"))).sort((a, b) => extname(a).localeCompare(extname(b)));
     expect(assets).toEqual([expect.stringMatching(/^tv-[\da-f]{10}\.css$/), expect.stringMatching(/^tv-[\da-f]{10}\.js$/)]);
     const page = await readFile(join(out, "tv.html"), "utf8");
     for (const name of assets) expect(page).toContain(`"/assets/${name}"`);

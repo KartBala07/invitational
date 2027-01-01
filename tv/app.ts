@@ -20,6 +20,8 @@ export type Env = {
   save(key: string, value: string | null): void;
   /** Where this page came from, to check it is there before reloading. */
   page: string;
+  /** The script and style this page is running, as tv.html names them. The names change with their contents. */
+  files: string[];
   reload(): void;
   show(view: View): void;
 };
@@ -48,7 +50,8 @@ export function startApp(env: Env): { /** Ask again now, for example when the ne
   let boardAt: number | null = null; // when `board` arrived; null if it came from storage
   let pairing: { code: string; pollToken: string } | null = null;
   let failures = 0;
-  let firstBuild: string | null = null;
+  // Empty until the page has been compared with the server's. It may have waited for hours at the pairing code.
+  let firstBuild = "";
   let reloadCheckedAt = -RELOAD_CHECK_MS;
   let savedAt = 0, savedText = "";
   let pollTimer: number | null = null;
@@ -125,7 +128,6 @@ export function startApp(env: Env): { /** Ask again now, for example when the ne
       board = fresh;
       boardAt = env.now();
       saveBoard(fresh, boardAt);
-      if (firstBuild === null) firstBuild = fresh.build;
       if (wantsReload(fresh.build, boardAt)) checkThenReload(fresh.build);
       else finished(true);
     });
@@ -149,14 +151,33 @@ export function startApp(env: Env): { /** Ask again now, for example when the ne
     return now - reloadCheckedAt >= RELOAD_CHECK_MS
       && shouldReload({ first: firstBuild, build, alreadyTried: triedBuilds(), upFor: now - startedAt });
   }
-  /** A reload that fails would leave the browser's own error page up for good, so fetch the page first. */
+  /**
+   * A reload that fails would leave an error page or a dead board up for good. So fetch the page
+   * and its files first, which also puts the files in the browser's cache, and only then reload.
+   */
   function checkThenReload(build: string) {
     reloadCheckedAt = env.now();
     ask({ method: "GET", path: env.page }, (status, text) => {
-      finished(true); // keep polling whatever happens next
-      if (status !== 200 || text.indexOf(PAGE_MARK) < 0) return;
-      env.save(TRIED, JSON.stringify({ builds: triedBuilds().concat(build).slice(-20) }));
-      env.reload();
+      const files = text.match(/\/assets\/tv-[0-9a-f]+\.(?:css|js)/g) || [];
+      if (status !== 200 || text.indexOf(PAGE_MARK) < 0 || files.length !== 2) return finished(true);
+      if (files.every((file) => env.files.indexOf(file) >= 0)) {
+        firstBuild = build; // the rest of the site changed, not this page
+        return finished(true);
+      }
+      fetchAll(files, (good) => {
+        finished(true); // keep polling whatever happens next
+        if (!good) return;
+        env.save(TRIED, JSON.stringify({ builds: triedBuilds().concat(build).slice(-20) }));
+        env.reload();
+      });
+    });
+  }
+  function fetchAll(files: string[], done: (good: boolean) => void) {
+    if (files.length === 0) return done(true);
+    ask({ method: "GET", path: files[0]! }, (status, text) => {
+      // A Wi-Fi sign-in page answers everything with its own page.
+      if (status !== 200 || /^\s*(?:<|$)/.test(text)) done(false);
+      else fetchAll(files.slice(1), done);
     });
   }
 

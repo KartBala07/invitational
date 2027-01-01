@@ -49,6 +49,8 @@ const env: Env = {
     } catch { /* works without storage */ }
   },
   page: location.pathname,
+  files: [].slice.call(document.querySelectorAll("script[src], link[rel=stylesheet]"))
+    .map((el: Element) => el.getAttribute("src") || el.getAttribute("href") || ""),
   reload: () => location.reload(),
   show: createRenderer(document, location.host),
 };

@@ -1,5 +1,6 @@
 import { lazy, Suspense } from "react";
 import { Navigate, Route, Routes } from "react-router";
+import { ConnectionNote } from "./shared/ConnectionNote";
 import { StaffLayout, RequireRole } from "./StaffLayout";
 import { Loading, Page } from "./shared/ui";
 
@@ -30,6 +31,7 @@ const VolunteersPage = lazy(() => import("./eventday/VolunteersPage"));
 export function InvitationalRoutes() {
   return (
     <Suspense fallback={<Loading />}>
+      <ConnectionNote />
       <Routes>
         <Route path="/" element={<EventPage />} />
         <Route path="/register" element={<RegisterPage />} />
