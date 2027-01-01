@@ -6,3 +6,6 @@
 - Public endpoints that throw undo their own rate-limit count. Rule: return failures.
 - `convex deploy` replaces everything in its target. Rule: check whose deployment it is first.
 - The team's look was in the public grove-sdk all along. Rule: look for a shared public theme before choosing colors.
+- `convex env set NAME` overwrites without asking; `convex env set` with no name doesn't. Rule: use the second form.
+- `convex codegen` adds a block to `CLAUDE.md` and makes `AGENTS.md`. Rule: run `git checkout CLAUDE.md` and remove `AGENTS.md` before committing.
+- Base UI's Select, ScrollArea and PasswordField add `<style>` tags, which our content policy blocks. Rule: don't use them without `<CSPProvider disableStyleElements>`.
