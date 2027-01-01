@@ -60,7 +60,7 @@ export function InvitationalRoutes() {
           <Route path="ai" element={<RequireRole role="organizer"><AiPage /></RequireRole>} />
           <Route path="account" element={<AccountPage />} />
         </Route>
-        <Route path="*" element={<Page title="Page not found"><a className="underline" href="/">Go to the event page</a></Page>} />
+        <Route path="*" element={<Page title="Page not found"><a className="underline" href={import.meta.env.BASE_URL}>Go to the event page</a></Page>} />
       </Routes>
       <ConnectionNote />
     </Suspense></PageProblem>

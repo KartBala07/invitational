@@ -9,6 +9,7 @@
     "dev": "vite",
     "dev:backend": "convex dev",
     "build": "vite build && bun scripts/build-tv.ts",
+    "demo": "bun demo/build.ts",
     "lint": "eslint . --max-warnings 0",
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p convex/tsconfig.json",
     "test": "vitest run",

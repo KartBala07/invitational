@@ -6,6 +6,7 @@ import { api } from "../../../../convex/_generated/api";
 import { dayAndClock } from "../shared/time";
 import { Confirm, Loading, Notice, Page } from "../shared/ui";
 import { useAct } from "../shared/useAct";
+import { siteUrl } from "../shared/siteUrl";
 
 /** A QR code as plain SVG, which prints sharply at any size. Always dark on white so cameras can read it. */
 function QrCode({ text, className }: { text: string; className?: string }) {
@@ -91,7 +92,7 @@ export default function CheckInCodePage() {
           </p>
         </Page>
       </div>
-      {poster && <Poster eventName={event.name} address={`${window.location.origin}/c#${token}`} />}
+      {poster && <Poster eventName={event.name} address={siteUrl(`c#${token}`)} />}
       <Confirm
         open={asking === "replace"} title="Replace the code?" action="Make a new code" onClose={() => setAsking(null)} onConfirm={() => void make()}
         body="Every poster you’ve already printed stops working right away. You’ll need to print the new one."

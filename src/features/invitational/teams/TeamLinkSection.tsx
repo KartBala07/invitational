@@ -7,6 +7,7 @@ import type { Id } from "../../../../convex/_generated/dataModel";
 import { dayAndClock } from "../shared/time";
 import { Confirm, Notice, Section } from "../shared/ui";
 import { useAct } from "../shared/useAct";
+import { siteUrl } from "../shared/siteUrl";
 
 export function TeamLinkSection({ teamId, timeZone }: { teamId: Id<"invTeams">; timeZone: string }) {
   const status = useQuery(api.invTeamLinks.status, { teamId });
@@ -20,7 +21,7 @@ export function TeamLinkSection({ teamId, timeZone }: { teamId: Id<"invTeams">; 
   const make = async () => {
     setCopied(false);
     const made = await act(() => create({ teamId }));
-    if (made) setLink(`${window.location.origin}/t#${made.token}`);
+    if (made) setLink(siteUrl(`t#${made.token}`));
   };
   const copy = (text: string) => navigator.clipboard.writeText(text).then(
     () => setCopied(true), () => setError("Copying didn’t work. Select the link and copy it yourself."),

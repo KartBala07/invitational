@@ -4,6 +4,12 @@ A web app that runs a robotics invitational: team check-in, match queuing, a big
 
 It uses Bun, TypeScript, React, Tailwind and Convex. Everything in this repository is public, so use made-up people only and never commit a secret.
 
+## Try the demo
+
+**https://kartbala07.github.io/invitational/** opens with a fake event, no sign-in and nothing to install. The app's real backend code runs inside your browser, so nothing is saved online and every browser has its own event. Other tabs of the same browser share it: open `/tv` in a second tab to try the TV. **Start over** makes a new event, and so does a new day.
+
+It can't link two devices, so a phone that scans the QR code opens its own empty demo. `demo/` holds it, `bun run demo` builds it, and the Demo workflow publishes it.
+
 ## Run it on your computer
 
 You need [Bun](https://bun.sh) and Node 22 or later. There's no account and no sign-in, a fake event is already in it, and nothing goes online.
@@ -56,6 +62,7 @@ Every push to `main` runs the checks, then deploys. Without the two GitHub secre
 | `convex/` | Backend. One `inv*.ts` file per feature, and every permission check in `access.ts` |
 | `convex/invLib/` | Shared rules: encryption, tokens, limits, time, headers |
 | `src/features/invitational/` | The pages, in folders by area |
+| `demo/` | Runs the whole app inside one browser, for GitHub Pages. Nothing in `src/` or `convex/` depends on it |
 | `tv/` | The TV page, for old browsers. Shares no code with the app |
 | `scripts/deploy/` | What the deploy workflow runs |
 | `tests/` | `convex` for the backend, `unit` for rules and scripts, `ui` for pages |

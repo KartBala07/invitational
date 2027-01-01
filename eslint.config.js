@@ -3,7 +3,7 @@ import hooks from "eslint-plugin-react-hooks";
 import tseslint from "typescript-eslint";
 
 export default tseslint.config(
-  { ignores: ["eslint.config.js", "dist", "node_modules", "convex/_generated", ".claude", "src/components/ui", ".convex"] },
+  { ignores: ["eslint.config.js", "dist", "dist-demo", "node_modules", "convex/_generated", ".claude", "src/components/ui", ".convex"] },
   ...tseslint.configs.recommendedTypeChecked,
   { languageOptions: { parserOptions: { projectService: { allowDefaultProject: ["eslint.config.js"] }, tsconfigRootDir: import.meta.dirname } } },
   ...convex.configs.recommended,

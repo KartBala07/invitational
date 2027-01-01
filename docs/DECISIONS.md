@@ -22,3 +22,5 @@
 - Chose: the AI model is a setting next to its key (not fixed in the code), because whoever pays should pick the cost, and model names change.
 - Chose: one `bun run local` command that refuses any online Convex project (not several manual steps), because Bala wants to try the app without putting it online.
 - Chose: `bun run local` skips sign-in with a made-up owner built into that local copy (not removing sign-in from the app), because the online app holds contact details. `vite.config.ts` refuses such a build for any other address.
+- Chose: the GitHub Pages demo runs the real backend functions in the browser with `convex-test` and a shared worker (not a second, made-up backend), because Pages has no server and a copy would drift from the real app. convex-test is made for tests, so this is for demos only, never a real event.
+- Chose: GitHub's Pages action in its own job, with the only extra permissions in the repository (not a `gh-pages` branch), because that would need permission to change the code.

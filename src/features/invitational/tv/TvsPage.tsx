@@ -6,6 +6,7 @@ import { api } from "../../../../convex/_generated/api";
 import { dayAndClock } from "../shared/time";
 import { Confirm, Empty, Field, Loading, Notice, Page, Row, Rows, Section, Status } from "../shared/ui";
 import { useAct } from "../shared/useAct";
+import { siteUrl } from "../shared/siteUrl";
 
 type Tv = FunctionReturnType<typeof api.invTv.list>[number];
 const MINUTE = 60_000;
@@ -30,7 +31,7 @@ export default function TvsPage() {
     const timer = setInterval(() => setNow(Date.now()), 15_000);
     return () => clearInterval(timer);
   }, []);
-  const address = `${window.location.origin}/tv`;
+  const address = siteUrl("tv");
 
   return (
     <Page title="TVs" note="A paired TV shows the queue board and nothing else.">

@@ -3,3 +3,4 @@ dist
 .env*
 .convex
 .convex-old-*
+dist-demo

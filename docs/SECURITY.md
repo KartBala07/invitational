@@ -55,3 +55,7 @@ On January 1, 2027, on a local copy with made-up data, by the session that built
 ## The copy on your own computer
 
 `bun run local` skips sign-in: that build contains a made-up owner's password. Anyone using that computer can open it, so keep real people's details out of it. The build stops if the backend is anywhere else, and the page ignores the password at any other address. The deploy never sets one.
+
+## The demo on GitHub Pages
+
+Anyone can open it. It holds only made-up people, reaches no backend, and its page rules let it talk to nothing but its own files. What someone types stays in their own browser, where its key is stored too, so nobody should enter real people. Its owner's password is public on purpose: it opens only the event in that same browser. The workflow uses no secret.

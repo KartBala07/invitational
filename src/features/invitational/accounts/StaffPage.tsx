@@ -9,6 +9,7 @@ import { Confirm, Empty, Field, Loading, Notice, Page, Row, Rows, Section, Statu
 import { useAct } from "../shared/useAct";
 import { useMe } from "../shared/useMe";
 import { ROLE_NAMES, ShownOnce, textOf } from "./parts";
+import { siteUrl } from "../shared/siteUrl";
 
 type Person = FunctionReturnType<typeof api.invStaff.list>[number];
 type Me = NonNullable<ReturnType<typeof useMe>>;
@@ -63,7 +64,7 @@ function InviteSection({ owner, timeZone }: { owner: boolean; timeZone: string }
           const role = textOf(form, "role") === "organizer" ? "organizer" as const : "queuer" as const;
           void act(async () => {
             const { token } = await invite({ name, role });
-            setLink({ name, url: `${window.location.origin}/join#${token}` });
+            setLink({ name, url: siteUrl(`join#${token}`) });
             element.reset();
           });
         }}

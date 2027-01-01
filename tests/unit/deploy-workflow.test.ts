@@ -21,7 +21,7 @@ const ci = workflows.find((w) => w.name === "ci.yml")!;
 const steps = deploy.flow.jobs.deploy!.steps!;
 const at = (part: string) => steps.findIndex((s) => s.run?.includes(part));
 
-describe.each(workflows)("$name", ({ flow, text }) => {
+describe.each(workflows)("$name", ({ name, flow, text }) => {
   const jobs = Object.values(flow.jobs);
   const all = jobs.flatMap((j) => j.steps ?? []);
   test("every action is pinned to a full commit hash", () => {
@@ -31,7 +31,8 @@ describe.each(workflows)("$name", ({ flow, text }) => {
   });
   test("has the smallest permissions", () => {
     expect(flow.permissions).toEqual({ contents: "read" });
-    for (const job of jobs) expect(job.permissions).toBeUndefined();
+    // One exception: the job that publishes the demo, which "the demo" below holds to a single step.
+    for (const [id, job] of Object.entries(flow.jobs)) if (`${name}/${id}` !== "pages.yml/publish") expect(job.permissions).toBeUndefined();
     for (const step of all.filter((s) => s.uses?.startsWith("actions/checkout"))) expect(step.with).toMatchObject({ "persist-credentials": false });
   });
   test("never runs with outside code and our secrets", () => {
@@ -41,6 +42,22 @@ describe.each(workflows)("$name", ({ flow, text }) => {
   });
   test("puts no expression inside a command", () => {
     for (const step of all) expect(step.run ?? "").not.toContain("${{");
+  });
+});
+
+describe("the demo", () => {
+  const { flow, text } = workflows.find((w) => w.name === "pages.yml")!;
+  test("reaches no secret, and only main can publish it", () => {
+    expect(text).not.toContain("secrets.");
+    expect(flow.on).toEqual({ push: { branches: ["main"] }, workflow_dispatch: null });
+    for (const job of Object.values(flow.jobs)) expect(job.if).toBe("github.ref == 'refs/heads/main'");
+  });
+  test("the job that may publish runs GitHub's own action and nothing else", () => {
+    const publish = flow.jobs.publish!;
+    expect(publish.permissions).toEqual({ pages: "write", "id-token": "write" });
+    expect(publish.steps).toHaveLength(1);
+    expect(publish.steps![0]!.run).toBeUndefined();
+    expect(publish.steps![0]!.uses).toMatch(/^actions\/deploy-pages@[0-9a-f]{40}$/);
   });
 });
 
