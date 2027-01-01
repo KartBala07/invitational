@@ -11,11 +11,11 @@ import { Label } from "@/components/ui/label";
 export function Page({ title, note, actions, children }: { title: string; note?: ReactNode; actions?: ReactNode; children: ReactNode }) {
   useEffect(() => { document.title = `${title} · Citrus Invitational HQ`; }, [title]);
   return (
-    <div className="mx-auto w-full max-w-4xl px-4 py-5">
+    <div className="mx-auto w-full max-w-5xl px-4 py-4">
       <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="text-2xl font-semibold tracking-tight text-balance">{title}</h1>
-          {note && <p className="mt-1 max-w-prose text-muted-foreground">{note}</p>}
+          <h1 className="text-xl font-semibold tracking-tight text-balance">{title}</h1>
+          {note && <p className="max-w-prose text-sm text-muted-foreground">{note}</p>}
         </div>
         {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
       </div>

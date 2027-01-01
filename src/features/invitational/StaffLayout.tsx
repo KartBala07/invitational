@@ -1,5 +1,6 @@
 import { useAuthActions } from "@convex-dev/auth/react";
 import { cn } from "cn";
+import { MenuIcon, XIcon } from "lucide-react";
 import { Suspense, useState, type ReactNode } from "react";
 import { Link, Navigate, NavLink, Outlet, useLocation } from "react-router";
 import { Button } from "@/components/ui/button";
@@ -21,25 +22,33 @@ export function StaffLayout() {
   if (me === null) return <Navigate to="/signin" replace />;
   const more = [...MORE, ...(isOrganizer(me) ? ORGANIZER : []), ...(me.role === "owner" ? ([["staff", "Staff"]] as const) : [])];
   const link = ({ isActive }: { isActive: boolean }) =>
-    cn("flex min-h-11 items-center border-b-2 px-2.5 whitespace-nowrap", isActive ? "border-primary font-semibold" : "border-transparent text-muted-foreground");
+    cn("flex min-h-11 items-center rounded-md px-3 text-sm font-medium whitespace-nowrap transition-colors",
+      isActive ? "bg-muted text-foreground" : "text-muted-foreground hover:text-foreground");
+  const here = [...MAIN, ...more].find(([to]) => pathname === `/app/${to}` || pathname.startsWith(`/app/${to}/`))?.[1];
   return (
-    <div className="min-h-dvh">
+    <div className="flex min-h-svh flex-col bg-background text-foreground">
       <a href="#main" className="sr-only focus:not-sr-only focus:block focus:p-3">Skip to the page</a>
-      <header className="border-b print:hidden">
-        <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between px-2">
-          <nav aria-label="Main" className="flex flex-wrap">
+      {/* The bar the team's apps share: name on the left, pages inline when they fit, menu on the right. */}
+      <header className="sticky top-0 z-20 border-b bg-background/95 backdrop-blur print:hidden">
+        <div className="relative mx-auto flex h-12 w-full max-w-5xl items-center gap-2 px-4 sm:h-14">
+          <Link to="/app/today" className="flex min-h-11 items-center font-semibold whitespace-nowrap">Invitational</Link>
+          <span aria-hidden="true" className="pointer-events-none absolute left-1/2 max-w-[42%] -translate-x-1/2 truncate font-semibold md:hidden">{here}</span>
+          <nav aria-label="Main" className="hidden min-w-0 flex-1 items-center gap-0.5 md:flex">
             {MAIN.map(([to, label]) => <NavLink key={to} to={`/app/${to}`} className={link}>{label}</NavLink>)}
-            <button type="button" aria-expanded={open} className="min-h-11 px-2.5 text-muted-foreground" onClick={() => setOpenOn(open ? null : pathname)}>More</button>
           </nav>
+          <Button variant="ghost" size="icon" className="ml-auto" aria-label="Menu" aria-expanded={open} aria-controls="menu" onClick={() => setOpenOn(open ? null : pathname)}>
+            {open ? <XIcon className="size-5" /> : <MenuIcon className="size-5" />}
+          </Button>
         </div>
         {open && (
-          <nav aria-label="More" className="mx-auto grid max-w-4xl grid-cols-2 border-t px-2 py-2 sm:grid-cols-4">
-            {more.map(([to, label]) => <Link key={to} to={`/app/${to}`} className="flex min-h-11 items-center px-2.5 hover:underline">{label}</Link>)}
-            <Button variant="ghost" className="justify-start px-2.5" onClick={() => void signOut()}>Sign out</Button>
+          <nav id="menu" aria-label="All pages" className="mx-auto grid max-h-[calc(100svh-3.5rem)] w-full max-w-5xl grid-cols-2 overflow-y-auto border-t px-2 py-2 sm:grid-cols-4">
+            {MAIN.map(([to, label]) => <NavLink key={to} to={`/app/${to}`} className={(s) => cn(link(s), "md:hidden")}>{label}</NavLink>)}
+            {more.map(([to, label]) => <NavLink key={to} to={`/app/${to}`} className={link}>{label}</NavLink>)}
+            <Button variant="ghost" className="justify-start px-3 text-muted-foreground" onClick={() => void signOut()}>Sign out</Button>
           </nav>
         )}
       </header>
-      <main id="main"><Suspense fallback={<Loading />}><Outlet /></Suspense></main>
+      <main id="main" className="flex-1"><Suspense fallback={<Loading />}><Outlet /></Suspense></main>
     </div>
   );
 }

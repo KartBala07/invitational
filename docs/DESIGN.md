@@ -52,4 +52,4 @@ The event has a date and a time zone. Blocks and shifts are minutes after local 
 
 ## Look
 
-Plain rows, thin lines, status in words, 44 px targets. Orange marks the main action, and a tinted row marks something a person must act on. Light and dark follow the device.
+The same as the team's other apps: the neutral palette, Geist font, shadcn/ui on Base UI and the shared header from the **public** `frc1678/grove-sdk` theme, written fresh here. No code from a private repository. Plain rows, thin lines, status in words, 44 px targets. A tinted row marks something a person must act on. Light and dark follow the device.
