@@ -9,3 +9,6 @@
 - `convex env set NAME` overwrites without asking; `convex env set` with no name doesn't. Rule: use the second form.
 - `convex codegen` adds a block to `CLAUDE.md` and makes `AGENTS.md`. Rule: run `git checkout CLAUDE.md` and remove `AGENTS.md` before committing.
 - Base UI's Select, ScrollArea and PasswordField add `<style>` tags, which our content policy blocks. Rule: don't use them without `<CSPProvider disableStyleElements>`.
+- Two local servers got the same port and one silently used the other's data. Rule: after starting a server, check that it's yours (`setup` was "closed" on a fresh copy).
+- The live check called the TV route without the JSON content type that the route insists on; each part's tests passed alone. Rule: after a merge, run the real chain (deploy, upload, browser), not only tests.
+- `convex env set` refuses `--prod` on a self-hosted server, and so does the static-hosting upload. Rule: leave it out locally.

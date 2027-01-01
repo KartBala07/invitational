@@ -1,16 +1,18 @@
 # State
 
-- **Step 2: builders.** Merged: F delivery (first-run keys and target check also proven against a real local backend). Still running: A accounts, B queue, C TV, D teams and check-in, E event day. Each works in `/home/user/wt/<letter>` on branch `build/<letter>`.
+- **Steps 1 to 3 done.** All six parts are merged and work together on the local backend.
+- **Step 4 running:** four testers (event day, security, TV and network, phones and mistakes). Each has a private copy of the app, run by `lab/lab.sh <n>` in the session scratchpad. n = 1, 5, 3, 4 in that order; checkouts in `/home/user/wt/t<n>`. The brief is `lab/TESTER.md`.
+- `docs/MERGE.md` is written.
 - Pushing works: public `KartBala07/invitational`, branch `main`, no pull request.
 - An hourly check-in, "Keep building Invitational HQ", restarts this session if it stops. Turn it off when everything is finished.
 - Local Convex backend: works, built from public source. Start it with `be/start.sh` and run the CLI with `be/cx.sh` in the session scratchpad. The foundation deploys to it.
 
 ## Exact next action
 
-1. As each builder reports: merge `build/<letter>` into `main` (B, C, D, F, E, A order where there's a choice), make the lead changes it asks for, run `bun run check`, push.
-2. After all six: enable the TV routes in `convex/http.ts` (handlers must reply with `jsonReply` from `invLib/headers.ts`), add C's pairing cleanup in `convex/crons.ts`, delete expired `invTvs` rows, show announcements on the event and team pages, regenerate `convex/_generated` with the local backend.
-3. Run the app on the local backend and walk through a whole event day in Chrome.
-4. Step 4: four testers. Step 5: a fresh agent repeats the 10 checks. Then `docs/MORNING.md`, `docs/MERGE.md`, screenshots. Step 6, AI help, only after that.
+1. Fix each tester finding with a test that failed first. Push. Send the fixes back to the tester that found them. Repeat until no critical, high or medium findings are open.
+2. Step 5: a new agent, a fresh clone, the README followed exactly, the 10 checks. Fix, then another new agent.
+3. Step 6: small AI help, off without a key. Then repeat step 5's checks.
+4. `docs/MORNING.md`, `docs/screenshots/`, tick `docs/CHECKLIST.md`, turn off the hourly check-in.
 
 ## Needs Bala
 

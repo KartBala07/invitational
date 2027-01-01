@@ -23,11 +23,10 @@ You need [Bun](https://bun.sh) and Node 22 or later.
 3. In a second terminal, set the two settings the backend needs. Do this once.
 
    ```sh
-   printf '1:%s' "$(openssl rand -base64 32)" | bunx convex env set DATA_KEY
-   printf 'a made-up phrase of 20 or more characters' | bunx convex env set SETUP_CODE
+   printf "DATA_KEY='1:%s'\nSETUP_CODE='%s'\n" "$(openssl rand -base64 32)" "a made-up phrase of 20 or more characters" | bunx convex env set
    ```
 
-   Never set `DATA_KEY` again on a backend that holds contacts. They can't be read without the key that saved them.
+   Run this way, it never replaces a value that is already there. Keep it so: contacts can't be read without the `DATA_KEY` that saved them.
 
 4. Start the pages, then open the address it prints:
 
