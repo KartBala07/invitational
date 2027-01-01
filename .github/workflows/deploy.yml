@@ -1,0 +1,72 @@
+# This repository is public. Never add a pull request trigger here: this workflow can reach secrets.
+name: Deploy
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+jobs:
+  ci:
+    # Run workflow lets a person pick any branch. Only main may deploy.
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/ci.yml
+  deploy:
+    needs: ci
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with: { bun-version-file: package.json }
+      - name: Check that the secrets are there
+        id: secrets
+        run: bun scripts/deploy/check-secrets.ts
+        env:
+          HAS_DEPLOY_KEY: ${{ secrets.CONVEX_DEPLOY_KEY != '' }}
+          HAS_SETUP_CODE: ${{ secrets.SETUP_CODE != '' }}
+      - name: Install
+        if: steps.secrets.outputs.ready == 'true'
+        run: bun install --frozen-lockfile
+      # Stops if the deployment holds another app. Never changes a variable that exists.
+      - name: Check the target and create first-run keys
+        if: steps.secrets.outputs.ready == 'true'
+        run: bun scripts/deploy/prepare.ts
+        env:
+          CONVEX_DEPLOY_KEY: ${{ secrets.CONVEX_DEPLOY_KEY }}
+          SETUP_CODE: ${{ secrets.SETUP_CODE }}
+      # Backend first, so pages that are already open keep working. CI has checked these
+      # exact files, so nothing is generated or changed here.
+      - name: Deploy the backend
+        if: steps.secrets.outputs.ready == 'true'
+        run: node node_modules/convex/bin/main.js deploy --typecheck disable --codegen disable --message "GitHub $GITHUB_SHA"
+        env:
+          CONVEX_DEPLOY_KEY: ${{ secrets.CONVEX_DEPLOY_KEY }}
+      - name: Find the address
+        id: address
+        if: steps.secrets.outputs.ready == 'true'
+        run: bun scripts/deploy/address.ts
+        env:
+          CONVEX_DEPLOY_KEY: ${{ secrets.CONVEX_DEPLOY_KEY }}
+      # No secrets here: the build runs code from many packages.
+      - name: Build the site
+        if: steps.secrets.outputs.ready == 'true'
+        run: bun run build
+        env:
+          VITE_CONVEX_URL: ${{ steps.address.outputs.cloud_url }}
+      - name: Upload the site
+        if: steps.secrets.outputs.ready == 'true'
+        run: node node_modules/@convex-dev/static-hosting/dist/cli/index.js upload --prod --dist ./dist
+        env:
+          CONVEX_DEPLOY_KEY: ${{ secrets.CONVEX_DEPLOY_KEY }}
+      - name: Check the live site
+        if: steps.secrets.outputs.ready == 'true'
+        run: bun scripts/deploy/live-check.ts
+        env:
+          SITE_URL: ${{ steps.address.outputs.site_url }}
+          CLOUD_URL: ${{ steps.address.outputs.cloud_url }}
