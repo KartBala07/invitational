@@ -1,8 +1,8 @@
 import { describe, expect, test } from "vitest";
 import { callNext, jump, nextAfter, notStarted, playedOrders, skip, undoOf, usedThrough, type QueueMatch, type QueueState, type Step, type StepAction } from "../../convex/invLib/queue";
 
-const day = (count: number, skipped: number[] = []): QueueMatch[] =>
-  Array.from({ length: count }, (_, i) => ({ order: i + 1, skipped: skipped.includes(i + 1) }));
+const day = (count: number, skipped: number[] = [], played: number[] = []): QueueMatch[] =>
+  Array.from({ length: count }, (_, i) => ({ order: i + 1, skipped: skipped.includes(i + 1), played: played.includes(i + 1) }));
 const start: QueueState = { finished: false };
 function after(step: Step) {
   if (!step.ok) throw new Error(step.message);
@@ -11,15 +11,14 @@ function after(step: Step) {
 
 describe("call next", () => {
   test("queues match 1, moves along, sends the last one, then finishes", () => {
-    const m = day(3);
     const seen: QueueState[] = [];
     let q = start;
-    for (let i = 0; i < 5; i++) seen.push((q = after(callNext(q, m))));
+    for (let i = 0; i < 5; i++) seen.push((q = after(callNext(q, day(3, [], [...playedOrders(q, seen)])))));
     expect(seen).toEqual([
       { queuing: 1, finished: false }, { onField: 1, queuing: 2, finished: false }, { onField: 2, queuing: 3, finished: false },
       { onField: 3, finished: false }, { finished: true },
     ]);
-    expect(callNext(q, m).ok).toBe(false);
+    expect(callNext(q, day(3, [], [1, 2, 3])).ok).toBe(false);
   });
   test("passes over skipped matches and refuses an empty list", () => {
     expect(after(callNext(start, day(3, [1])))).toEqual({ queuing: 2, finished: false });
@@ -33,7 +32,7 @@ describe("skip", () => {
     expect(skip({ onField: 1, queuing: 2, finished: false }, day(3))).toEqual({
       ok: true, after: { onField: 1, queuing: 3, finished: false }, setSkipped: { order: 2, skipped: true },
     });
-    expect(after(skip({ onField: 2, queuing: 3, finished: false }, day(3)))).toEqual({ onField: 2, finished: false });
+    expect(after(skip({ onField: 2, queuing: 3, finished: false }, day(3, [], [1])))).toEqual({ onField: 2, finished: false });
     expect(skip(start, day(3)).ok).toBe(false);
   });
   test("never queues the match that is on the field, and never looks like a fresh day", () => {

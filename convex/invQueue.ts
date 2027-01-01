@@ -11,8 +11,8 @@ import * as rules from "./invLib/queue";
 type Ctx = QueryCtx | MutationCtx;
 export type Queue = rules.QueueState & { version: number; played: number[] };
 
-/** More than a 300-match day needs, so a whole day can be undone. */
-export const MAX_STEPS = 400;
+/** More than three steps for every match of the longest day. Undo and the list of played matches both need the whole day. */
+export const MAX_STEPS = 1000;
 
 const findQueue = (ctx: Ctx) => ctx.db.query("invQueue").withIndex("by_key", (q) => q.eq("key", "queue")).unique();
 
@@ -43,10 +43,16 @@ export const matchAt = (ctx: Ctx, order: number) =>
 export async function upcoming(ctx: Ctx, queue: Queue, count: number): Promise<Doc<"invMatches">[]> {
   if (queue.queuing === undefined && !rules.notStarted(queue)) return [];
   const found: Doc<"invMatches">[] = [];
-  for await (const m of ctx.db.query("invMatches").withIndex("by_order", (q) => q.gt("order", queue.queuing ?? 0))) {
-    if (m.skipped || m.order === queue.onField || queue.played.includes(m.order)) continue;
-    found.push(m);
-    if (found.length >= count) break;
+  const from = queue.queuing ?? 0;
+  // Later matches, then any that a jump ahead passed over. The same order as nextAfter in invLib/queue.ts.
+  for (const part of [
+    ctx.db.query("invMatches").withIndex("by_order", (q) => q.gt("order", from)),
+    ctx.db.query("invMatches").withIndex("by_order", (q) => q.lt("order", from)),
+  ]) {
+    for await (const m of part) {
+      if (found.length >= count) return found;
+      if (!m.skipped && m.order !== queue.onField && !queue.played.includes(m.order)) found.push(m);
+    }
   }
   return found;
 }

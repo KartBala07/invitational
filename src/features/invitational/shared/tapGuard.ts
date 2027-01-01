@@ -5,7 +5,7 @@
  * moment after a save that the first tap started.
  */
 const AFTER_TAP_MS = 600;
-const AFTER_SAVE_MS = 800;
+const AFTER_SAVE_MS = 500;
 /** Two taps this close, in CSS pixels, are on the same spot. */
 const SAME_SPOT = 40;
 /** A label passes its click on to its control straight away. No finger is this quick. */
@@ -20,13 +20,14 @@ export const noteSaved = () => { savedAt = performance.now(); };
 function onClick(e: MouseEvent) {
   // Keyboards and screen readers report no clicks in `detail`. They say which control they are on.
   if (e.detail === 0 || !(e.target instanceof Element)) return;
-  const control = e.target.closest("button, [role=button], [role=checkbox], [role=menuitem]");
+  const control = e.target.closest("button, label, [role=button], [role=checkbox]");
   if (!control) return;
   const now = performance.now();
+  if (last && now - last.at <= PASSED_ON_MS) return;
   const same = last !== null && Math.hypot(e.clientX - last.x, e.clientY - last.y) < SAME_SPOT;
   const since = last ? now - last.at : Infinity;
   // The queue has its own rule, which also explains itself: see useJustMoved.
-  if (same && since > PASSED_ON_MS && (since < AFTER_TAP_MS || now - savedAt < AFTER_SAVE_MS) && !control.closest("[data-own-tap-guard]")) {
+  if (same && (since < AFTER_TAP_MS || now - savedAt < AFTER_SAVE_MS) && !control.closest("[data-own-tap-guard]")) {
     e.preventDefault();
     e.stopImmediatePropagation();
     return;

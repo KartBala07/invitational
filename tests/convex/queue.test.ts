@@ -217,6 +217,17 @@ describe("going back to a skipped match", () => {
     expect(await snapshot()).toEqual(before);
     expect(await queue()).toEqual({ onField: "4", queuing: "5", next: ["6", "7"], finished: false });
   });
+  test("a jump ahead doesn't forget the matches it passed over", async () => {
+    await addMatches(t, 5);
+    await call();
+    await call(); // 1 on the field, 2 queuing
+    await jumpTo(4);
+    expect(await queue()).toMatchObject({ queuing: "4", next: ["5", "2", "3"] });
+    const called: (string | undefined)[] = [];
+    for (let i = 0; !(await queue()).finished && i < 10; i++) { called.push((await queue()).queuing); await call(); }
+    expect(called).toEqual(["4", "5", "2", "3", undefined]);
+    expect((await as.query(api.invQueue.choices, {})).every((m) => m.played)).toBe(true);
+  });
   test("after the last match, plays only the skipped one and finishes again", async () => {
     await addMatches(t, 5);
     for (let i = 0; i < 2; i++) await call();

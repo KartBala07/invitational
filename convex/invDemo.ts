@@ -163,7 +163,7 @@ export const load = mutation({
     const blocks = demoBlocks(nowMin);
     const at = (min: number) => Math.min(now, zonedTime(date, min, event.timeZone));
     for (const [i, b] of blocks.entries()) {
-      const late = i < 2 ? 0 : Math.min(6, Math.floor((nowMin - blocks[3]!.plannedStartMin) / 2)); // so the page has something to say about running behind
+      const late = i < 2 ? 0 : Math.min(6, Math.max(0, Math.floor((nowMin - blocks[3]!.plannedStartMin) / 2))); // so the page has something to say about running behind
       const start = b.plannedStartMin + late;
       const end = start + b.lengthMin;
       await ctx.db.insert("invBlocks", {

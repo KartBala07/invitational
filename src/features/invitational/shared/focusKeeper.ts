@@ -3,7 +3,8 @@
  * drop focus to the top of the page. This puts it back on the control, or on the
  * heading of the part of the page it was in.
  */
-let path: HTMLElement[] = []; // the last focused element, then everything around it
+let path: HTMLElement[] = []; // the last focused element outside a dialog, then everything around it
+const DIALOG = "[role=dialog], [role=alertdialog]";
 let waiting = false;
 
 const usable = (el: HTMLElement) => el.isConnected && !el.matches(":disabled");
@@ -21,11 +22,11 @@ function check() {
   waiting = false;
   const active = document.activeElement;
   const from = path[0];
-  if (!from || (active && active !== document.body)) return;
+  if (!from || document.querySelector(DIALOG) || (active && active !== document.body)) return;
   if (usable(from)) from.focus({ preventScroll: true });
   // Still there but switched off: wait until it comes back or goes away.
   else if (!from.isConnected) {
-    const around = path.find((el) => el.isConnected && el !== document.body && el !== document.documentElement);
+    const around = path.find((el) => el.isConnected && (el.matches("main, header") || el.querySelector("h1, h2")));
     if (around) focusNear(around);
   }
 }
@@ -36,8 +37,18 @@ const checkSoon = () => {
 };
 
 function onFocusIn(e: FocusEvent) {
+  // A dialog closes soon. What opened it is the place to go back to.
+  if (e.target instanceof Element && e.target.closest(DIALOG)) return;
   path = [];
   for (let el = e.target instanceof HTMLElement ? e.target : null; el; el = el.parentElement) path.push(el);
+}
+/** Someone left the control on purpose, such as with "Done" on a phone keyboard. Don't pull them back later. */
+function onFocusOut(e: FocusEvent) {
+  const left = e.target;
+  if (e.relatedTarget || !(left instanceof HTMLElement)) return;
+  requestAnimationFrame(() => {
+    if (left === path[0] && usable(left) && document.hasFocus() && document.activeElement === document.body && !document.querySelector(DIALOG)) path = [];
+  });
 }
 function onPointerDown(e: PointerEvent) {
   // Someone pressed an empty part of the page on purpose.
@@ -47,11 +58,13 @@ function onPointerDown(e: PointerEvent) {
 /** Watch the whole page. Returns a way to stop, for tests. */
 export function installFocusKeeper(): () => void {
   document.addEventListener("focusin", onFocusIn);
+  document.addEventListener("focusout", onFocusOut);
   document.addEventListener("pointerdown", onPointerDown);
   const changes = new MutationObserver(checkSoon);
   changes.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["disabled"] });
   return () => {
     document.removeEventListener("focusin", onFocusIn);
+    document.removeEventListener("focusout", onFocusOut);
     document.removeEventListener("pointerdown", onPointerDown);
     changes.disconnect();
     path = [];

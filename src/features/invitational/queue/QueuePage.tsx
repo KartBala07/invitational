@@ -118,7 +118,7 @@ function QueueScreen({ queue }: { queue: Queue }) {
           <p className="text-sm font-medium">Now queuing</p>
           {queuing ? (
             <>
-              <h2 className="truncate text-4xl font-bold tracking-tight">{matchName(queuing.label)}</h2>
+              <h2 className="text-4xl font-bold tracking-tight wrap-anywhere">{matchName(queuing.label)}</h2>
               <div className="gap-x-8 sm:grid sm:grid-cols-2">
                 {(["red", "blue"] as const).map((side) => (
                   <div key={side}>
@@ -177,7 +177,7 @@ function QueueScreen({ queue }: { queue: Queue }) {
         )}
       </Page>
 
-      <div data-own-tap-guard className="bottom-bar border-t bg-background">
+      <div data-own-tap-guard className="bottom-bar bg-background">
         <div className="mx-auto max-w-4xl px-4 py-2.5">
           <div className="mb-2 flex min-h-12 items-center justify-between gap-3">
             <p role="status" className={`min-w-0 text-sm wrap-anywhere ${error ? "text-destructive" : ""}`}>{message}</p>
@@ -220,7 +220,7 @@ function TeamRow({ team, onTap }: { team: Team; onTap: (here: boolean) => void }
         <p className="text-xl leading-6 font-semibold tabular-nums">{team.n}</p>
         <p className={`text-sm leading-5 ${team.here ? "text-muted-foreground" : "font-medium text-attention"}`}>{team.here ? "Here" : "Not here yet"}</p>
       </div>
-      <p className="line-clamp-3 min-w-0 flex-1 text-sm leading-tight wrap-anywhere" title={team.name}>{team.name}</p>
+      <p className="line-clamp-3 min-w-0 flex-1 text-sm leading-tight wrap-anywhere max-[20rem]:order-last max-[20rem]:basis-full" title={team.name}>{team.name}</p>
       <Button
         variant={team.here ? "secondary" : "outline"} className="h-12 w-24 text-base"
         aria-pressed={team.here} aria-label={`Here: team ${team.n}`} onClick={() => onTap(!team.here)}

@@ -67,7 +67,7 @@
     --muted: oklch(0.269 0 0); --muted-foreground: oklch(0.708 0 0);
     --accent: oklch(0.269 0 0); --accent-foreground: oklch(0.985 0 0);
     --destructive: oklch(0.704 0.191 22.216);
-    --border: oklch(1 0 0 / 10%); --input: oklch(0.52 0 0); --ring: oklch(0.87 0 0);
+    --border: oklch(1 0 0 / 10%); --input: oklch(0.55 0 0); --ring: oklch(0.87 0 0);
     --attention: #fcd34d; --attention-bg: #2b2410;
     --alliance-red: #fca5a5; --alliance-blue: #93c5fd;
   }
@@ -89,7 +89,7 @@
    text) a fixed bar would hide the teams, so there it sits at the top of the page instead. */
 @layer components {
   html { scroll-padding-top: 4rem; }
-  .bottom-bar { position: fixed; inset-inline: 0; bottom: 0; z-index: 10; padding-bottom: env(safe-area-inset-bottom); }
+  .bottom-bar { border-top: 1px solid var(--border); position: fixed; inset-inline: 0; bottom: 0; z-index: 10; padding-bottom: env(safe-area-inset-bottom); }
   .bar-space { padding-bottom: 10rem; }
   html:has(.bottom-bar) { scroll-padding-bottom: 10rem; }
   @media (max-height: 32rem) {

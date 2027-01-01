@@ -16,13 +16,13 @@ const put = (onField: number | undefined, queuing: number | undefined, finished 
 /**
  * The soonest match after `order` that still has to be played. Use 0 for the first of the day.
  * After a jump back, the match on the field and the ones already played come later in the list. They don't play again.
+ * After a jump ahead, the matches passed over come once nothing later is left, so none is forgotten.
  */
 export function nextAfter(matches: QueueMatch[], order: number, onField?: number): number | undefined {
-  let best: number | undefined;
-  for (const m of matches) {
-    if (m.order > order && !m.skipped && !m.played && m.order !== onField && (best === undefined || m.order < best)) best = m.order;
-  }
-  return best;
+  const left = matches.filter((m) => !m.skipped && !m.played && m.order !== onField && m.order !== order).map((m) => m.order);
+  const later = left.filter((o) => o > order);
+  const pool = later.length > 0 ? later : left;
+  return pool.length > 0 ? Math.min(...pool) : undefined;
 }
 
 /** Nothing has been called yet, or every step has been undone. */
