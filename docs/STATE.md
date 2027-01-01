@@ -2,6 +2,7 @@
 
 - **Steps 1 to 3 done.** All six parts are merged and work together on the local backend.
 - **Step 4 running:** four testers (event day, security, TV and network, phones and mistakes). Each has a private copy of the app, run by `lab/lab.sh <n>` in the session scratchpad. n = 1, 5, 3, 4 in that order; checkouts in `/home/user/wt/t<n>`. The brief is `lab/TESTER.md`.
+  Testers 1 and 4 reported; fixed in `c2d8562`; both are retesting. Testers 2 (security) and 3 (TV) haven't reported yet.
 - `docs/MERGE.md` is written.
 - Pushing works: public `KartBala07/invitational`, branch `main`, no pull request.
 - An hourly check-in, "Keep building Invitational HQ", restarts this session if it stops. Turn it off when everything is finished.

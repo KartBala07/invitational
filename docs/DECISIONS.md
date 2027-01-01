@@ -15,3 +15,6 @@
 - Chose: building the local Convex backend from its public source, because this session can't download GitHub release files.
 - Chose: queuing one match ahead as a fixed rule (not a setting), because the board and buttons are designed around it.
 - Chose: this app gets its own Convex project (not the team's existing beta deployment), because deploying replaces every function in the target and would take the team's app down. Using team data needs a beta-only, read-only route that Mike agrees to. The deploy refuses a deployment that belongs to another app.
+- Chose: one app-wide tap guard and one focus keeper (not a fix per button), because every list had the same problem.
+- Chose: darker box borders and focus ring than the team's theme (not its exact values), because the theme's reach only 1.3:1 and boxes need 3:1 to be seen.
+- Chose: the queue remembers played matches, worked out from the steps (not a flag on each match), so Undo can never leave it wrong.
