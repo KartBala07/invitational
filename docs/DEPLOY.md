@@ -59,6 +59,16 @@ The first deploy made `DATA_KEY`. It locks the contact details. If it's lost, sa
 
 It never loads the demo event. An owner does that in the app.
 
+## Turn on AI help (optional, costs money)
+
+The app is complete without this. AI help puts schedule fixes in order, drafts emails to copy, and summarizes the day. Only organizers see it.
+
+1. Get an API key from the [Claude Console](https://platform.claude.com) and set a spending limit there.
+2. In the Convex dashboard, open the production deployment's **Settings**, then **Environment Variables**.
+3. Add `ANTHROPIC_API_KEY` with the key, and `AI_MODEL` with a model name from [Anthropic's model list](https://platform.claude.com/docs/en/about-claude/models/overview).
+
+Delete either one to turn it off. The app allows about 20 requests an hour in total. It sends counts, block titles and what you type, never the contact fields. It also removes email addresses and phone numbers from that text, but not names, so don't type them.
+
 ## Change DATA_KEY safely
 
 Do this if someone may have seen the key.

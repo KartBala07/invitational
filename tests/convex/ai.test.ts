@@ -16,10 +16,10 @@ beforeEach(async () => {
   t = await setupWithEvent();
   sent = [];
   reply = says("All good.");
-  vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
-    const request = new Request(input, init);
-    sent.push({ url: request.url, key: request.headers.get("x-api-key"), body: await request.text() });
-    return reply();
+  vi.stubGlobal("fetch", (input: RequestInfo | URL, init?: RequestInit) => {
+    const key = new Headers(init?.headers).get("authorization");
+    sent.push({ url: input instanceof Request ? input.url : String(input), key, body: init?.body as string });
+    return Promise.resolve(reply());
   });
   vi.spyOn(console, "error").mockImplementation(() => undefined);
 });
@@ -63,7 +63,7 @@ test("sends counts only: no contact, name, note, need or issue text, from a full
   expect(contacts.length).toBeGreaterThan(20); // the demo really has contacts to leak
   for (const { url, key, body } of sent) {
     expect(url).toBe("https://api.anthropic.com/v1/messages");
-    expect(key).toBe("test-key");
+    expect(key).toBe("Bearer test-key");
     for (const secret of [...contacts, "PRIVATE", "Robin Sample", "example.com", "555-01"]) expect(body).not.toContain(secret);
   }
   expect(sent[1]!.body).toContain("about parking");

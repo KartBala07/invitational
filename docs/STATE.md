@@ -33,3 +33,4 @@
 - An independent agent is checking the 10 items from a fresh clone (copy 6). It may have cloned an earlier commit than the fixes above.
 - Tester 3's next round: the TV page itself could fail during the reload, and Queue opened offline still said Loading. The TV update was redesigned (see DECISIONS), both checked in Chrome with the network cut at that moment. Tester 3 is confirming.
 - The first independent check (at `28f6405`) passed: 8 of 10 items fully live; the three blocked parts of items 6 and 7 rest on automated tests. Its findings (merge guide gaps, menu staying open, menu name) are fixed. A second independent agent must repeat all 10 on the final version.
+- Step 6, AI help, is built (`invAi.ts`, `AiPage.tsx`): tested with a stand-in, never with the real service, because that needs a paid key.

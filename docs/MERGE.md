@@ -43,6 +43,7 @@ Each module has the public functions for one page. Names ending in `*` are inter
 | `invTeams`, `invRegistration`, `invTeamLinks` | The team list, public registration, private team links |
 | `invSchedule`, `invToday`, `invIssues`, `invAnnouncements`, `invVolunteers` | The day |
 | `invRetention` | `deleteContacts* deleteOldLinks*`, run daily |
+| `invAi` | Optional AI help: `available rankFixes draftEmail summarizeDay start*`. Off without a key. Leave behind, or swap in the team's own AI setup |
 | `invAccounts`, `invStaff`, `invDemo`, `invHealth` | Accounts, demo data and a health check. Leave behind |
 | `invSite` | Serves the pages. Keep it only for the TV. See "What the kept parts depend on" |
 | `invEvent`, `invHistoryLog` | Event settings, used by most modules, and the history page |
