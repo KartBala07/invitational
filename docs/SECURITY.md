@@ -38,3 +38,16 @@ They are encrypted in transit (HTTPS) and at rest (by Convex). The app also encr
 ## AI help
 
 Off unless `ANTHROPIC_API_KEY` and `AI_MODEL` are both set. Only organizers can use it, with a limit per person and overall. Everything sent goes through one function (`ask` in `convex/invAi.ts`): counts, block titles, and what the organizer typed, with email addresses and phone numbers removed. Names typed into a request or a block title are **not** removed. Replies are shown as plain text and change nothing. A ranking may only reorder fixes the app worked out itself.
+
+## Checked on a running copy
+
+On January 1, 2027, on a local copy with made-up data:
+
+- **Volunteers and contacts:** 105 of the 107 public functions were called as a volunteer with an email account and as one with an event code. 66 refused them, and no answer held any stored contact detail. The same search did find contacts in an organizer's answers. The two not called are signing out and changing a password.
+- **Removed person, page open:** signed out in 0.1 seconds. The saved sign-in could no longer read, write or renew.
+- **Organizer made a volunteer, contact on screen:** it left the page in 0.1 seconds, and reading or exporting contacts was refused.
+- **Event code turned off or replaced, or its person removed:** their session and the old code both stopped.
+- **New QR code:** the old one was refused when scanned again, when sent directly, and from a form already open.
+- **Unpaired TV:** the server refused it in 0.1 seconds, and the screen went back to a pairing code in 0.9 seconds.
+- **Password change:** other devices were signed out and the old password stopped.
+- **Limits:** check-in stopped one team after 5 tries, registration after 3, and new TV codes stopped after 30. Guessing TV codes also stopped.

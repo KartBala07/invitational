@@ -5,12 +5,8 @@ Citrus Invitational HQ is built and pushed. **It isn't online yet**, because it 
 ## Needs Bala
 
 1. **Put it online.** Follow [DEPLOY.md](DEPLOY.md), steps 1 to 4. You add `CONVEX_DEPLOY_KEY` and `SETUP_CODE` to GitHub, then start the Deploy workflow. Use a new, empty Convex project. If `tacit-moose-283` was made only for this app, it's fine.
-2. **Three security checks on the running app.** The permission system blocked them overnight, so nobody ran them live. Automated tests cover parts of them and pass. Say yes or no to running them on a local copy with made-up data:
-   - search everything a queuer can read for contact details
-   - remove a person while their page is open
-   - replace the QR code and unpair a TV, then try the old ones
-3. **A choice about sign-in limits.** A stranger who floods the sign-in page can stop *new* sign-ins while it lasts. Phones and TVs already connected keep working. See "Known limits of sign-in" in [SECURITY.md](SECURITY.md).
-4. **Team beta data.** Needs Mike's OK and a read-only way in. [MERGE.md](MERGE.md) is the guide for Mike.
+2. **A choice about sign-in limits.** A stranger who floods the sign-in page can stop *new* sign-ins while it lasts. Phones and TVs already connected keep working. See "Known limits of sign-in" in [SECURITY.md](SECURITY.md).
+3. **Team beta data.** Needs Mike's OK and a read-only way in. [MERGE.md](MERGE.md) is the guide for Mike.
 
 ## First steps once it's online
 
@@ -36,11 +32,11 @@ The address is in the summary of the finished Deploy run.
 9. Send an urgent announcement to the TV, then take it off.
 10. Make a new QR code. The old one should stop working. Unpair the TV. It should go back to a pairing code.
 
-Steps 6 and 10 matter most. Nobody has tried a real phone camera, and the live test behind step 10 was blocked.
+Step 6 matters most. Nobody has tried a real phone camera yet.
 
 ## The 10 "done" items
 
-Checked from a fresh copy of commit `f249f63` by an agent that didn't build the app. Install, lint, type check, 648 tests and build all passed. Only documents have changed since. **Eight items passed. Items 6 and 7 still need live checks that wait for your yes.**
+Checked from a fresh copy of commit `f249f63` by an agent that didn't build the app. Install, lint, type check, 648 tests and build all passed. Only documents have changed since. **All 10 items passed.** Items 6 and 7 were finished later, after you approved the live security checks.
 
 | # | Item | Result | Proof |
 |---|---|---|---|
@@ -49,8 +45,8 @@ Checked from a fresh copy of commit `f249f63` by an agent that didn't build the 
 | 3 | Old browsers, and readable at both sizes | Passed | `tests/unit/tv-build.test.ts`, [1080p](screenshots/tv-board.png), [720p](screenshots/tv-board-720p.png) |
 | 4 | Check-in from the QR code, no account | Passed | Link read from the QR picture by software, team 9992 checked in |
 | 5 | Two taps at once move one match | Passed | 6 of 6 rounds, taps 0.5 to 3.2 ms apart |
-| 6 | Old QR code, unpaired TV and removed person stop at once | **Automated tests only** | `checkin.test.ts`, `tv.test.ts`, `staff.test.ts`, `accounts.test.ts` in `tests/convex` |
-| 7 | No contact details leak | Public pages and TV passed. **Volunteer accounts: automated tests only** | 75 public answers and 26 TV replies searched. `teams.test.ts`, `checkin.test.ts`, `teamlinks.test.ts` |
+| 6 | Old QR code, unpaired TV and removed person stop at once | Passed | Live: a removed person's open page signed out in 0.1 seconds, and their saved sign-in was refused. The old QR code was refused, even on a form already open. The server refused the unpaired TV in 0.1 seconds, and its screen left the board in 0.9 |
+| 7 | No contact details leak | Passed | 75 public answers and 26 TV replies searched. Then 105 of the app's 107 public functions were called as both kinds of volunteer, and no contact detail came back. The other two only sign out or change a password |
 | 8 | Registration, schedule, issues, announcements, volunteers | Passed | Part of item 9's run |
 | 9 | A full pretend event day | Passed | 28 of 28 steps at phone width and again at laptop width, no page errors |
 | 10 | Fresh copy passes, merge guide written | Passed | The agent followed [MERGE.md](MERGE.md) in a made-up app. It found three small gaps, now filled |
@@ -71,5 +67,4 @@ It can put schedule fixes in order, draft emails to copy, and summarize the day.
 - If the connection dies silently and nobody taps anything, a page can show an old match for about a minute before it warns you.
 - Long announcements are small on the TV.
 - The demo looks slightly wrong if you load it between 12:00 and 12:02 AM.
-- The security tester's final report claimed more than it had tested, so its commands were checked and the overstated parts were run again. They passed. Still not tried on the running app: changing someone's role while they're signed in, changing a password, and the limits on check-in, registration and TV pairing. Automated tests cover some of this.
 - Not tried: a real phone, a real TV, a real screen reader, or the live site.
