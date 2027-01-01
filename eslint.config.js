@@ -14,6 +14,7 @@ export default tseslint.config(
       // Access checks compare an event code's expiry with the clock on purpose: a cached "yes" is re-checked by every mutation.
       "@convex-dev/no-time-or-random-in-queries": "off",
       "@typescript-eslint/only-throw-error": "off",
+      "@typescript-eslint/no-unused-vars": ["error", { argsIgnorePattern: "^_" }],
       "@typescript-eslint/switch-exhaustiveness-check": "error",
     },
   },
