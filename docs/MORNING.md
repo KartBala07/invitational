@@ -8,6 +8,10 @@ Citrus Invitational HQ is built and pushed. **It isn't online yet**, because it 
 2. **A choice about sign-in limits.** A stranger who floods the sign-in page can stop *new* sign-ins while it lasts. Phones and TVs already connected keep working. See "Known limits of sign-in" in [SECURITY.md](SECURITY.md).
 3. **Team beta data.** Needs Mike's OK and a read-only way in. [MERGE.md](MERGE.md) is the guide for Mike.
 
+## Or run it on your computer only
+
+Run `bun install`, then `bun run local`, as the [README](../README.md) shows. Nothing goes online. Then follow steps 1 and 4 to 6 below with the address it prints.
+
 ## First steps once it's online
 
 The address is in the summary of the finished Deploy run.

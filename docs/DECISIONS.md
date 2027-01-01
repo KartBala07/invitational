@@ -20,3 +20,4 @@
 - Chose: the queue remembers played matches, worked out from the steps (not a flag on each match), so Undo can never leave it wrong.
 - Chose: the TV fetches a new version at its own address (`/tv?v=<build>`, kept 60 seconds) and then goes to that address (not `location.reload()`), because a reload always asks the network again and three patches to it still left a way to lose the board.
 - Chose: the AI model is a setting next to its key (not fixed in the code), because whoever pays should pick the cost, and model names change.
+- Chose: one `bun run local` command that refuses any online Convex project (not several manual steps), because Bala wants to try the app without putting it online.

@@ -6,37 +6,31 @@ It uses Bun, TypeScript, React, Tailwind and Convex. Everything in this reposito
 
 ## Run it on your computer
 
-You need [Bun](https://bun.sh) and Node 22 or later.
+You need [Bun](https://bun.sh) and Node 22 or later. No account, and nothing goes online.
 
-1. Get the packages:
+```sh
+bun install
+```
 
-   ```sh
-   bun install
-   ```
+```sh
+bun run local
+```
 
-2. Start the backend and leave it running. The first time, it asks where to run: choose to run locally, without an account. It writes the address to `.env.local`.
+The first start downloads Convex's local server, so it takes longer. Then it prints the address of the app, the address of the TV page, and a setup code. Open the address with `/setup` at the end and create the owner account with that code.
 
-   ```sh
-   bun run dev:backend
-   ```
+Leave the window open while you use the app, and press Ctrl+C to stop it. Your data stays in this folder, in `.convex`. If you deleted that folder, you would lose the data and its `DATA_KEY`.
 
-3. In a second terminal, set the two settings the backend needs. Do this once.
+Only this computer can open these addresses, so a phone or a TV can't. To try the TV page, open it in a second browser window.
 
-   ```sh
-   printf "DATA_KEY='1:%s'\nSETUP_CODE='%s'\n" "$(openssl rand -base64 32)" "a made-up phrase of 20 or more characters" | bunx convex env set
-   ```
+### While you change the code
 
-   Run this way, it never replaces a value that is already there. Keep it so: contacts can't be read without the `DATA_KEY` that saved them.
+`bun run local` keeps the backend up to date, but it builds the pages once. To see page changes as you make them, leave it running and run this in a second terminal:
 
-4. Start the pages, then open the address it prints:
+```sh
+bun run dev
+```
 
-   ```sh
-   bun run dev
-   ```
-
-5. Go to `/setup` and create the owner account with your setup code.
-
-The TV page and the security headers only exist in the served version. To see them, run `bun run build`, then `bunx static-hosting upload`, and open the `VITE_CONVEX_SITE_URL` address from `.env.local`, with `/tv` at the end for the TV.
+The TV page and the security headers only exist at the address `bun run local` prints.
 
 ## Check your work
 

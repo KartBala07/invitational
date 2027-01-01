@@ -5,6 +5,7 @@
   "type": "module",
   "packageManager": "bun@1.4.5",
   "scripts": {
+    "local": "bun scripts/local.ts",
     "dev": "vite",
     "dev:backend": "convex dev",
     "build": "vite build && bun scripts/build-tv.ts",
