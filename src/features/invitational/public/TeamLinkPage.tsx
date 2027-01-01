@@ -40,8 +40,8 @@ function DetailsForm({ token, team }: { token: string; team: Team }) {
         <Field label="Email" type="email" autoComplete="email" maxLength={254} value={form.contactEmail} onChange={(e) => set({ contactEmail: e.target.value })} />
         <Field label="Phone" type="tel" inputMode="tel" autoComplete="tel" maxLength={30} value={form.contactPhone} onChange={(e) => set({ contactPhone: e.target.value })} />
       </fieldset>
-      <Field label="Need anything? (optional)">
-        {(id) => <Textarea id={id} maxLength={500} value={form.needs} onChange={(e) => set({ needs: e.target.value })} />}
+      <Field label="Need anything? (optional)" hint="Volunteers can read this, so leave out phone numbers and private details.">
+        {(id) => <Textarea id={id} aria-describedby={`${id}-hint`} maxLength={500} value={form.needs} onChange={(e) => set({ needs: e.target.value })} />}
       </Field>
       <Notice>{error}</Notice>
       {saved && <Notice kind="ok">Saved. You can come back to this link until the event ends.</Notice>}

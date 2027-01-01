@@ -17,13 +17,14 @@ export function StaffLayout() {
   const me = useMe();
   const { signOut } = useAuthActions();
   const { pathname } = useLocation();
-  // Remember which page the menu was opened on, so moving to another page closes it.
-  const [openOn, setOpenOn] = useState<string | null>(null);
-  const open = openOn === pathname;
+  const [open, setOpen] = useState(false);
+  // Any move to another page closes the menu, the browser's Back button included.
+  const [shownOn, setShownOn] = useState(pathname);
+  if (shownOn !== pathname) { setShownOn(pathname); setOpen(false); }
   const menuButton = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (!open) return;
-    const close = (e: KeyboardEvent) => { if (e.key === "Escape") { setOpenOn(null); menuButton.current?.focus(); } };
+    const close = (e: KeyboardEvent) => { if (e.key === "Escape") { setOpen(false); menuButton.current?.focus(); } };
     window.addEventListener("keydown", close);
     return () => window.removeEventListener("keydown", close);
   }, [open]);
@@ -45,14 +46,14 @@ export function StaffLayout() {
           <nav aria-label="Main" className="hidden min-w-0 flex-1 items-center gap-0.5 md:flex">
             {MAIN.map(([to, label]) => <NavLink key={to} to={`/app/${to}`} className={link}>{label}</NavLink>)}
           </nav>
-          <Button ref={menuButton} variant="ghost" size="icon" className="ml-auto" aria-label="Menu" aria-expanded={open} aria-controls="menu" onClick={() => setOpenOn(open ? null : pathname)}>
+          <Button ref={menuButton} variant="ghost" size="icon" className="ml-auto" aria-label="Menu" aria-expanded={open} aria-controls="menu" onClick={() => setOpen(!open)}>
             {open ? <XIcon className="size-5" /> : <MenuIcon className="size-5" />}
           </Button>
         </div>
         {open && (
           <nav id="menu" aria-label="All pages" className="mx-auto grid max-h-[calc(100svh-3.5rem)] w-full max-w-5xl grid-cols-2 overflow-y-auto border-t px-2 py-2 sm:grid-cols-4">
-            {MAIN.map(([to, label]) => <NavLink key={to} to={`/app/${to}`} className={(s) => cn(link(s), "md:hidden")}>{label}</NavLink>)}
-            {more.map(([to, label]) => <NavLink key={to} to={`/app/${to}`} className={link}>{label}</NavLink>)}
+            {MAIN.map(([to, label]) => <NavLink key={to} to={`/app/${to}`} onClick={() => setOpen(false)} className={(s) => cn(link(s), "md:hidden")}>{label}</NavLink>)}
+            {more.map(([to, label]) => <NavLink key={to} to={`/app/${to}`} onClick={() => setOpen(false)} className={link}>{label}</NavLink>)}
             <Button variant="ghost" className="justify-start px-3 text-muted-foreground" onClick={() => void signOut()}>Sign out</Button>
           </nav>
         )}

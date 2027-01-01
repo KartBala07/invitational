@@ -43,7 +43,9 @@ Each module has the public functions for one page. Names ending in `*` are inter
 | `invTeams`, `invRegistration`, `invTeamLinks` | The team list, public registration, private team links |
 | `invSchedule`, `invToday`, `invIssues`, `invAnnouncements`, `invVolunteers` | The day |
 | `invRetention` | `deleteContacts* deleteOldLinks*`, run daily |
-| `invAccounts`, `invStaff`, `invDemo`, `invSite`, `invHealth` | Accounts, demo data and hosting. Leave behind |
+| `invAccounts`, `invStaff`, `invDemo`, `invHealth` | Accounts, demo data and a health check. Leave behind |
+| `invSite` | Serves the pages. Keep it only for the TV. See "What the kept parts depend on" |
+| `invEvent`, `invHistoryLog` | Event settings, used by most modules, and the history page |
 
 ## Replace the sign-in
 
@@ -56,9 +58,9 @@ Each module has the public functions for one page. Names ending in `*` are inter
    | `organizer` | Everything else, including contacts | `userInGroup`, with a group for the people running the event |
    | `queuer` | Queue, issues, schedule. **Never contacts** | Any active member (`requireActiveUser`) |
 
-3. Change `v.id("invUsers")` in the schema to the way your app refers to a person. Fields: `handledBy`, `createdBy`, `approvedBy`, `ownerId`, `people` and `by`. The compiler lists every place.
+3. Change `v.id("invUsers")` in the schema to the way your app refers to a person. Fields: `handledBy`, `createdBy`, `approvedBy`, `reportedBy`, `ownerId`, `people` and `by`. The compiler lists every place.
 4. Delete `invAccounts.ts`, `invStaff.ts`, `invDemo.ts`, `auth.ts`, the `accounts/` pages and `SETUP_CODE`.
-5. Keep the role tests. They run every function as every role, so they will tell you if the new checks let someone through.
+5. Keep the role tests. They run functions as every role, so they will tell you if the new checks let someone through. First rewrite the `staff()` helper in `tests/convex/setup.ts`: it signs in through `invAccounts.signInWithCode`, which step 4 deletes. Make it return `t.withIdentity(...)` with the identity your sign-in produces.
 
 **People without Grove accounts** still need four things, which don't depend on the sign-in: public registration, the check-in QR code, private team links and the TV. They use their own random tokens.
 
@@ -69,8 +71,19 @@ Outreach already handles volunteers, hours and credits. This app keeps only shif
 ## What to leave behind
 
 - Accounts, invites, event codes and setup.
-- Demo data, static hosting and the deploy workflow. `scripts/deploy` refuses to deploy over another app, and that is on purpose.
+- Demo data, the web app's own hosting, and the deploy workflow. **The TV page still needs hosting**: see the next section. `scripts/deploy` refuses to deploy over another app, and that is on purpose.
 - `src/components/ui`, if your app has the same shadcn components. The pages use standard ones.
+
+## What the kept parts depend on
+
+- **Rate limits.** `invLib/limits.ts` needs the `@convex-dev/rate-limiter` component. Add `app.use(rateLimiter)` to your `convex.config.ts`.
+- **Settings.** Declare `DATA_KEY` in `convex.config.ts`, as ours does, and set it before saving any contact.
+- **TV routes.** Copy the three `/api/tv/` routes from `convex/http.ts` into yours.
+- **The TV page.** `scripts/build-tv.ts` turns `tv/` into `tv.html` and two files. The page calls `/api/tv/...` on its own address, so it must be served from the same address as those routes. The simplest way is to keep the `@convex-dev/static-hosting` component and `invSite.ts` for the TV only: route `/tv` and `/assets/tv-*` to `serveSite`, and upload the build on each deploy.
+- **TV updates.** `invBoard` reads the current build's id from that component, and a TV moves to the new page when the id changes. `/tv?v=...` must be sent with `max-age=60`, and the two files as `immutable`. If you host the page another way, return your own build id in `invBoard.ts` and keep those headers, or a TV can lose its board during an update.
+- **Daily jobs.** `convex/crons.ts` has three: delete contacts, delete old links, delete expired TV pairings.
+- **Modules that use each other.** `invBoard` uses `invQueue`, `invEvent` and `invAnnouncements`. `invAnnouncements` uses `invIssues`. `invToday` uses `invSchedule`, `invIssues` and `invVolunteers`. `invTeamLinks` uses `invTeams` and `invAnnouncements`.
+- **Pages.** `tapGuard`, `focusKeeper` and `takeUrlToken` start in `src/main.tsx`. The last one takes secret links out of the address bar, so run it before anything else.
 
 ## Security notes
 
@@ -88,14 +101,14 @@ Full details are in [SECURITY.md](SECURITY.md).
 
 Each one works by itself and can be reviewed alone.
 
-1. Shared rules in `convex/invLib` with their unit tests. No tables and no pages.
-2. Event and matches, with your sign-in in `access.ts` and the role tests.
+1. Shared rules in `convex/invLib` with their unit tests, and the rate-limiter component. No pages.
+2. All the `inv*` tables you keep (empty ones do no harm), your sign-in in `access.ts`, the test helper, then event and matches with their role tests.
 3. The queue, with its two-taps-at-once tests.
-4. The TV: pairing, board and page. **After this one you can run a queuing room.**
+4. The TV: pairing, board, page, its hosting and routes, and the backend files `invAnnouncements.ts` and `invIssues.ts` that the board needs. **After this one you can run a queuing room**, once teams are in `invTeams`.
 5. Teams and contacts with encryption and the 30-day deletion. Review this one most carefully.
 6. Public check-in, registration and team links.
 7. Schedule and Today.
-8. Issues and announcements.
+8. The issues and announcements pages.
 9. Volunteer gaps, read from Outreach.
 
 ## Known differences from a team app

@@ -44,7 +44,7 @@ If the summary says "Not deployed: a secret is missing", add the secret it names
 ## 5. Create your account, and save the key
 
 1. Open the app's address with `/setup` at the end. Do this soon.
-2. Enter your setup phrase, name, email and a password. This works once, then closes for good.
+2. Enter your setup code (the `SETUP_CODE` phrase), name, email and a password. This works once, then closes for good.
 3. In the Convex dashboard, open the production deployment's **Settings**, then **Environment Variables**. Copy `DATA_KEY` into your password manager.
 
 The first deploy made `DATA_KEY`. It locks the contact details. If it's lost, saved details can't be read by anyone.

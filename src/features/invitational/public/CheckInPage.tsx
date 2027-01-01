@@ -59,8 +59,8 @@ export default function CheckInPage() {
           <Field label="Name" autoComplete="name" required maxLength={80} value={form.contactName} onChange={(e) => set({ contactName: e.target.value })} />
           <Field label="Mobile number" type="tel" inputMode="tel" autoComplete="tel" required maxLength={30} value={form.contactPhone} onChange={(e) => set({ contactPhone: e.target.value })} />
         </fieldset>
-        <Field label="Need anything? (optional)">
-          {(id) => <Textarea id={id} maxLength={500} value={form.needs} onChange={(e) => set({ needs: e.target.value })} />}
+        <Field label="Need anything? (optional)" hint="Volunteers can read this, so leave out phone numbers and private details.">
+          {(id) => <Textarea id={id} aria-describedby={`${id}-hint`} maxLength={500} value={form.needs} onChange={(e) => set({ needs: e.target.value })} />}
         </Field>
         <TrapField value={form.website} onChange={(website) => set({ website })} />
         <Notice>{error}</Notice>

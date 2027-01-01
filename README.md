@@ -34,7 +34,7 @@ You need [Bun](https://bun.sh) and Node 22 or later.
    bun run dev
    ```
 
-5. Go to `/setup` and create the owner account with your setup phrase.
+5. Go to `/setup` and create the owner account with your setup code.
 
 The TV page and the security headers only exist in the served version. To see them, run `bun run build`, then `bunx static-hosting upload`, and open the `VITE_CONVEX_SITE_URL` address from `.env.local`, with `/tv` at the end for the TV.
 
