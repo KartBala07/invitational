@@ -27,6 +27,8 @@ import type * as invLib_fieldCrypto from "../invLib/fieldCrypto.js";
 import type * as invLib_headers from "../invLib/headers.js";
 import type * as invLib_history from "../invLib/history.js";
 import type * as invLib_limits from "../invLib/limits.js";
+import type * as invLib_matches from "../invLib/matches.js";
+import type * as invLib_queue from "../invLib/queue.js";
 import type * as invLib_schedule from "../invLib/schedule.js";
 import type * as invLib_time from "../invLib/time.js";
 import type * as invLib_tokens from "../invLib/tokens.js";
@@ -70,6 +72,8 @@ declare const fullApi: ApiFromModules<{
   "invLib/headers": typeof invLib_headers;
   "invLib/history": typeof invLib_history;
   "invLib/limits": typeof invLib_limits;
+  "invLib/matches": typeof invLib_matches;
+  "invLib/queue": typeof invLib_queue;
   "invLib/schedule": typeof invLib_schedule;
   "invLib/time": typeof invLib_time;
   "invLib/tokens": typeof invLib_tokens;

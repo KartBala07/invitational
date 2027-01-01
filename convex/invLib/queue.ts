@@ -1,0 +1,82 @@
+/** Pure queue rules. Each takes the queue as it is and says what it becomes. No database or clock access. */
+
+/** Orders of matches. Missing means none. */
+export type QueueState = { onField?: number; queuing?: number; finished: boolean };
+export type QueueMatch = { order: number; skipped: boolean };
+export type StepAction = "call" | "skip" | "jump";
+/** What a step changes: the queue, and at most one match's skipped flag. */
+export type Change = { after: QueueState; setSkipped?: { order: number; skipped: boolean } };
+export type Step = ({ ok: true } & Change) | { ok: false; message: string };
+
+const no = (message: string): Step => ({ ok: false, message });
+const put = (onField: number | undefined, queuing: number | undefined, finished = false): QueueState => ({
+  ...(onField === undefined ? {} : { onField }), ...(queuing === undefined ? {} : { queuing }), finished,
+});
+
+/** The soonest match after `order` that isn't skipped. Use 0 for the first of the day. */
+export function nextAfter(matches: QueueMatch[], order: number, except?: number): number | undefined {
+  let best: number | undefined;
+  for (const m of matches) {
+    if (m.order > order && !m.skipped && m.order !== except && (best === undefined || m.order < best)) best = m.order;
+  }
+  return best;
+}
+
+/** Nothing has been called yet, or every step has been undone. */
+export const notStarted = (q: QueueState) => q.onField === undefined && q.queuing === undefined && !q.finished;
+
+export function callNext(q: QueueState, matches: QueueMatch[]): Step {
+  if (matches.length === 0) return no("There are no matches yet. An organizer can add them on the Matches page.");
+  if (q.finished) return no("Every match has been called.");
+  if (notStarted(q)) {
+    const first = nextAfter(matches, 0);
+    return { ok: true, after: put(undefined, first, first === undefined) };
+  }
+  // The last match is leaving the field and nothing is waiting behind it.
+  if (q.queuing === undefined) return { ok: true, after: put(undefined, undefined, true) };
+  return { ok: true, after: put(q.queuing, nextAfter(matches, q.queuing)) };
+}
+
+export function skip(q: QueueState, matches: QueueMatch[]): Step {
+  if (q.queuing === undefined) return no("No match is queuing, so there's nothing to skip.");
+  // After a jump back, the match on the field can be the one that comes next. It can't queue while it's playing.
+  const next = nextAfter(matches, q.queuing, q.onField);
+  return {
+    ok: true,
+    // An empty field with nothing queuing would look like the start of the day.
+    after: put(q.onField, next, q.onField === undefined && next === undefined),
+    setSkipped: { order: q.queuing, skipped: true },
+  };
+}
+
+export function jump(q: QueueState, matches: QueueMatch[], to: number): Step {
+  const target = matches.find((m) => m.order === to);
+  if (!target) return no("That match isn't on the list any more. Choose another.");
+  if (q.queuing === to) return no("That match is already queuing.");
+  if (q.onField === to) return no("That match is on the field now.");
+  return {
+    ok: true, after: put(q.onField, to),
+    ...(target.skipped ? { setSkipped: { order: to, skipped: false } } : {}),
+  };
+}
+
+/** The change that takes back a saved step exactly. */
+export function undoOf(step: { action: StepAction; before: QueueState; skippedOrder?: number }): Change {
+  return {
+    after: step.before,
+    // A skip turned the flag on. A jump turned it off.
+    ...(step.skippedOrder === undefined ? {} : { setSkipped: { order: step.skippedOrder, skipped: step.action === "jump" } }),
+  };
+}
+
+/** Matches up to this order have been part of a step, so moving them would break the queue or Undo. */
+export function usedThrough(q: QueueState, past: QueueState[]): number {
+  return Math.max(0, ...[q, ...past].flatMap((s) => [s.onField ?? 0, s.queuing ?? 0]));
+}
+
+/** Matches that have been on the field and aren't now. */
+export function playedOrders(q: QueueState, past: QueueState[]): Set<number> {
+  const played = new Set(past.flatMap((s) => (s.onField === undefined ? [] : [s.onField])));
+  if (q.onField !== undefined) played.delete(q.onField);
+  return played;
+}
