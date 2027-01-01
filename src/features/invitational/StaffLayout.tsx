@@ -4,7 +4,7 @@ import { MenuIcon, XIcon } from "lucide-react";
 import { Suspense, useState, type ReactNode } from "react";
 import { Link, Navigate, NavLink, Outlet, useLocation } from "react-router";
 import { Button } from "@/components/ui/button";
-import { Loading, Page } from "./shared/ui";
+import { HeaderTitle, Loading, Page } from "./shared/ui";
 import { isOrganizer, useMe } from "./shared/useMe";
 
 const MAIN = [["today", "Today"], ["queue", "Queue"], ["schedule", "Schedule"], ["teams", "Teams"], ["issues", "Issues"]] as const;
@@ -48,7 +48,7 @@ export function StaffLayout() {
           </nav>
         )}
       </header>
-      <main id="main" className="flex-1"><Suspense fallback={<Loading />}><Outlet /></Suspense></main>
+      <main id="main" className="flex-1"><HeaderTitle value={{ title: here, inTab: MAIN.some(([, label]) => label === here) }}><Suspense fallback={<Loading />}><Outlet /></Suspense></HeaderTitle></main>
     </div>
   );
 }
