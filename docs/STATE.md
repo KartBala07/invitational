@@ -21,3 +21,10 @@
 
 - GitHub secrets `CONVEX_DEPLOY_KEY` and `SETUP_CODE`. Checked on 2027-01-01: both missing. Bala will add them in the morning. Bala sent the address `tacit-moose-283`, and hasn't said yet whether it is a project just for this app, so confirm that before deploying to it.
 - Team beta data: Mike's OK and a read-only way in.
+
+## Since then
+
+- Tester 4: no critical or high; its last medium (the connection note covering buttons) is fixed and checked in Chrome.
+- Tester 2's first round was incomplete. Three of its tests were refused by the permission system and need Bala's approval: searching a queuer's answers for contact details, a removed person's open session, and old QR code plus unpaired TV. Don't run these live in any form until Bala approves. It is now testing the rest.
+- Open decision for Bala: shared sign-in limits (docs/SECURITY.md).
+- Next: tester 3's and tester 2's reports, then the independent check on a fresh clone.

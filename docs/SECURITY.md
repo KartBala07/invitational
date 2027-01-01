@@ -16,7 +16,7 @@
 | Someone with a copy of the database | Read contact details | Field encryption. The key is not in the database |
 | A malicious package or script | Run in the page | Strict content policy, no third-party scripts, pinned lockfile, audit in CI |
 
-**Not covered:** someone who controls the Convex account, the deployment variables, or an organizer's unlocked phone. They can read what an organizer can read. A determined flood can use up the free plan or fill the overall limits; staff pages keep working because limits apply to public forms only.
+**Not covered:** someone who controls the Convex account, the deployment variables, or an organizer's unlocked phone. They can read what an organizer can read. A determined flood can use up the free plan or fill the overall limits. People and TVs already signed in keep working, but see the sign-in limits below.
 
 ## How contact details are protected
 
@@ -31,5 +31,6 @@ They are encrypted in transit (HTTPS) and at rest (by Convex). The app also encr
 
 ## Known limits of sign-in
 
+- **A stranger can block new sign-ins for everyone while they keep flooding.** Sign-in by email, event code and invite, first setup, and new TV codes each share one overall limit. It refills within minutes after the flood stops. Before the event, sign in every phone and pair every TV: open sessions and paired TVs aren't affected. Possible fix, for Bala to decide: stop counting correct event codes and invites against the shared limit. Guessing would still be impractical (59 and 256 random bits), but it does loosen a limit.
 - Someone who knows a staff email can block **new** sign-ins for it by trying wrong passwords over and over. Open sessions keep working, and it clears a few minutes after they stop. Blocking by email is what stops password guessing. On the day, sign in early, or use an event code for a queuer.
 - There is no password reset, because the app sends no email. An owner removes the person and invites them again. **Have two owners:** a lone owner who forgets the password can't get back in.
