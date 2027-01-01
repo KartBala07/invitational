@@ -30,8 +30,8 @@ export function fileFor(pathname: string): string | null {
   return path;
 }
 
-/** Only Vite's /assets files have a name that changes with their content. */
-const isHashed = (path: string) => /^\/assets\/.+-[\w-]{8}\.[a-z0-9]+$/i.test(path);
+/** Names that change with their content: Vite's files and the TV's. The TV needs them kept, so a reload works without the network. */
+const isHashed = (path: string) => /^\/assets\/(?:.+-[\w-]{8}|tv-[\da-f]{10})\.[a-z0-9]+$/i.test(path);
 
 /** ETags may come back as a list, and weakened by a proxy. */
 function etagMatches(header: string | null, etag: string): boolean {

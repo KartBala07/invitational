@@ -9,6 +9,7 @@ const FILES: Record<string, [type: string, body: string]> = {
   "/index.html": [HTML, "the app"],
   "/tv.html": [HTML, "the tv"],
   "/assets/index-D3LP_ukt.js": ["text/javascript; charset=utf-8", "the script"],
+  "/assets/tv-108d65aad3.js": ["text/javascript; charset=utf-8", "the tv script"],
   "/favicon.svg": ["image/svg+xml", "<svg/>"],
 };
 let t: T;
@@ -59,6 +60,8 @@ describe("pages", () => {
 
 test("files with a content hash are kept for good, others are checked each time", async () => {
   await upload();
+  // The TV fetches its new files before it reloads. Kept, they also survive a network that drops just then.
+  expect((await t.fetch("/assets/tv-108d65aad3.js")).headers.get("Cache-Control")).toContain("immutable");
   const script = await t.fetch("/assets/index-D3LP_ukt.js");
   expect(await script.text()).toBe("the script");
   expect(script.headers.get("Cache-Control")).toContain("immutable");

@@ -4,6 +4,7 @@ import { MenuIcon, XIcon } from "lucide-react";
 import { Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, Navigate, NavLink, Outlet, useLocation } from "react-router";
 import { Button } from "@/components/ui/button";
+import { PageProblem } from "./shared/PageProblem";
 import { HeaderTitle, Loading, Page } from "./shared/ui";
 import { isOrganizer, useMe } from "./shared/useMe";
 
@@ -55,7 +56,7 @@ export function StaffLayout() {
           </nav>
         )}
       </header>
-      <main id="main" tabIndex={-1} className="flex-1 outline-none"><HeaderTitle value={{ title: here, inTab: MAIN.some(([, label]) => label === here) }}><Suspense fallback={<Loading />}><Outlet /></Suspense></HeaderTitle></main>
+      <main id="main" tabIndex={-1} className="flex-1 outline-none"><HeaderTitle value={{ title: here, inTab: MAIN.some(([, label]) => label === here) }}><PageProblem><Suspense fallback={<Loading />}><Outlet /></Suspense></PageProblem></HeaderTitle></main>
     </div>
   );
 }

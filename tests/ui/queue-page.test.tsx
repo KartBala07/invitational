@@ -107,3 +107,14 @@ test("a save that gets no answer for 3 seconds says so, and so does a lost conne
     expect(status()).toContain("Not here yet");
   } finally { vi.useRealTimers(); }
 });
+
+test("opened without a connection, it says so instead of only loading", () => {
+  vi.useFakeTimers();
+  try {
+    delete server.queries["invQueue:state"];
+    server.connection = { ...online, hasEverConnected: false, isWebSocketConnected: false };
+    render(<MemoryRouter><QueuePage /></MemoryRouter>);
+    act(() => { vi.advanceTimersByTime(3100); });
+    expect(screen.getByRole("status").textContent).toContain("No connection");
+  } finally { vi.useRealTimers(); }
+});

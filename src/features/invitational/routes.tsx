@@ -1,6 +1,7 @@
 import { lazy, Suspense } from "react";
 import { Navigate, Route, Routes } from "react-router";
 import { ConnectionNote } from "./shared/ConnectionNote";
+import { PageProblem } from "./shared/PageProblem";
 import { StaffLayout, RequireRole } from "./StaffLayout";
 import { Loading, Page } from "./shared/ui";
 
@@ -30,7 +31,7 @@ const VolunteersPage = lazy(() => import("./eventday/VolunteersPage"));
 /** The server checks every call as well. This only decides what to draw. */
 export function InvitationalRoutes() {
   return (
-    <Suspense fallback={<Loading />}>
+    <PageProblem><Suspense fallback={<Loading />}>
       <Routes>
         <Route path="/" element={<EventPage />} />
         <Route path="/register" element={<RegisterPage />} />
@@ -60,6 +61,6 @@ export function InvitationalRoutes() {
         <Route path="*" element={<Page title="Page not found"><a className="underline" href="/">Go to the event page</a></Page>} />
       </Routes>
       <ConnectionNote />
-    </Suspense>
+    </Suspense></PageProblem>
   );
 }

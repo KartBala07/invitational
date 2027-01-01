@@ -39,14 +39,14 @@ const missingFrom = (match: Match | null) => (match ? [...match.red, ...match.bl
 
 export default function QueuePage() {
   const queue = useQuery(api.invQueue.state, {});
-  if (queue === undefined) return <Loading />;
-  return <QueueScreen queue={queue} />;
+  const trouble = useConnection();
+  if (queue === undefined) return trouble ? <p role="status" className="p-4 font-medium text-attention">{trouble}</p> : <Loading />;
+  return <QueueScreen queue={queue} trouble={trouble} />;
 }
 
-function QueueScreen({ queue }: { queue: Queue }) {
+function QueueScreen({ queue, trouble }: { queue: Queue; trouble: string | null }) {
   const { version, onField, queuing, next, finished, hasMatches, canUndo } = queue;
   const organizer = isOrganizer(useMe());
-  const trouble = useConnection();
   const justMoved = useJustMoved(version);
   const { act, busy, error, setError } = useAct();
   const callNext = useMutation(api.invQueue.callNext);
