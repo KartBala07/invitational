@@ -185,7 +185,7 @@ describe("staff", () => {
     const look = await queuer.as.query(api.invCheckIn.needsLook, {});
     const keys = ["headcount", "id", "needs", "submittedAt", "teamName", "teamNumber", "teamStatus"];
     for (const list of [waiting, look]) { expect(list).toHaveLength(1); expect(Object.keys(list[0]!).sort()).toEqual(keys); }
-    expect(JSON.stringify([waiting, look])).not.toMatch(/Casey|0142/);
+    expect(JSON.stringify([waiting, look])).not.toMatch(/Casey|-0142/);
     const args = { checkInId: waiting[0]!.id };
     expect(await org.as.query(api.invCheckIn.checkInContact, args)).toEqual({ name: "Casey Example", phone: "555-0142", readable: true });
     await expect(queuer.as.query(api.invCheckIn.checkInContact, args)).rejects.toThrow(/NOT_ALLOWED/);

@@ -21,7 +21,7 @@ export default function CheckInPage() {
   const [result, setResult] = useState<{ status: "done"; arrivalInfo: string } | { status: "already" } | null>(null);
 
   // A changed form is a new check-in, even if an earlier try got through without an answer.
-  const set = (change: Partial<typeof EMPTY>) => { setForm({ ...form, ...change }); setSubmitKey(newSubmitKey()); };
+  const set = (change: Partial<typeof EMPTY>) => { setForm((now) => ({ ...now, ...change })); setSubmitKey(newSubmitKey()); };
 
   if (result?.status === "done") {
     return (
