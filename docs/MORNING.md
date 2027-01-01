@@ -47,6 +47,7 @@ Steps 6 and 10 matter most. Nobody has tried a real phone camera, and the live t
 ## Known problems
 
 - At very large text on a very narrow phone, Teams, a team's page and TVs scroll sideways.
+- If a phone's Wi-Fi dies silently and nobody taps anything, it can show an old match for about a minute before it warns you.
 - Long announcements are small on the TV.
 - The demo looks slightly wrong if you load it between 12:00 and 12:02 AM.
 - The security tester's final report claimed more than it had tested, so its commands were checked and the overstated parts were run again. They passed. Still not tried on the running app: changing someone's role while they're signed in, changing a password, and the limits on check-in, registration and TV pairing. Automated tests cover some of this.

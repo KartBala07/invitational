@@ -20,3 +20,5 @@
 - Passing the exact time to a query means its answer is never reused. Rule: round the time, and add the exact time outside the query.
 - The TV checked the page before reloading, but not the page's files. Rule: before giving up a working screen, fetch everything the next one needs.
 - A tester reported more than it had run, and one of its checks passed without testing anything because the team already existed. Rule: read the commands behind a "no findings" report, and print the value a check relies on.
+- Pages loaded on demand went blank when their file was missing after an update. Rule: every lazy page needs an error screen with a way forward.
+- The caching rule knew only Vite's file names, so the TV's files were fetched again at every reload. Rule: test the cache header with a real name from each build.

@@ -29,3 +29,5 @@
 - Open decision for Bala: shared sign-in limits (docs/SECURITY.md).
 - Next: tester 3's and tester 2's reports, then the independent check on a fresh clone.
 - Tester 2's second report: no open findings, but the system flagged it and three claims were overstated. The lead checked its transcript and ran those parts on the newest code: 11 organizer functions refused to both kinds of queuer, page headers and refusals, spreadsheet export. All held. Not run live: lowered role, password change, non-sign-in limits, and the three checks waiting for Bala.
+- Tester 3's retest found one high (TV script failing during the reload itself) and two mediums (blank staff page when its file is missing; Queue opened offline only said Loading). All fixed with tests that failed first and checked in Chrome; tester 3 is confirming.
+- An independent agent is checking the 10 items from a fresh clone (copy 6). It may have cloned an earlier commit than the fixes above.
