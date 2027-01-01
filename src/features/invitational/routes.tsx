@@ -26,6 +26,7 @@ const TodayPage = lazy(() => import("./eventday/TodayPage"));
 const SchedulePage = lazy(() => import("./eventday/SchedulePage"));
 const IssuesPage = lazy(() => import("./eventday/IssuesPage"));
 const AnnouncementsPage = lazy(() => import("./eventday/AnnouncementsPage"));
+const AiPage = lazy(() => import("./eventday/AiPage"));
 const VolunteersPage = lazy(() => import("./eventday/VolunteersPage"));
 
 /** The server checks every call as well. This only decides what to draw. */
@@ -56,6 +57,7 @@ export function InvitationalRoutes() {
           <Route path="staff" element={<RequireRole role="organizer"><StaffPage /></RequireRole>} />
           <Route path="settings" element={<RequireRole role="organizer"><SettingsPage /></RequireRole>} />
           <Route path="history" element={<RequireRole role="organizer"><HistoryPage /></RequireRole>} />
+          <Route path="ai" element={<RequireRole role="organizer"><AiPage /></RequireRole>} />
           <Route path="account" element={<AccountPage />} />
         </Route>
         <Route path="*" element={<Page title="Page not found"><a className="underline" href="/">Go to the event page</a></Page>} />

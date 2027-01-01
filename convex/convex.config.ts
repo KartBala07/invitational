@@ -6,7 +6,13 @@ import { defineApp } from "convex/server";
 import { v } from "convex/values";
 
 // Optional so the app can start and explain what is missing. Code that needs one refuses to run without it.
-const app = defineApp({ env: { DATA_KEY: v.optional(v.string()), SETUP_CODE: v.optional(v.string()) } });
+const app = defineApp({
+  env: {
+    DATA_KEY: v.optional(v.string()), SETUP_CODE: v.optional(v.string()),
+    // AI help stays off unless both are set.
+    ANTHROPIC_API_KEY: v.optional(v.string()), AI_MODEL: v.optional(v.string()),
+  },
+});
 app.use(auth);
 app.use(authPassword);
 app.use(rateLimiter);

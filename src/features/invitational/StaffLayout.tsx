@@ -1,8 +1,10 @@
 import { useAuthActions } from "@convex-dev/auth/react";
 import { cn } from "cn";
+import { useQuery } from "convex/react";
 import { MenuIcon, XIcon } from "lucide-react";
 import { Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, Navigate, NavLink, Outlet, useLocation } from "react-router";
+import { api } from "../../../convex/_generated/api";
 import { Button } from "@/components/ui/button";
 import { Waiting } from "./shared/ConnectionNote";
 import { PageProblem } from "./shared/PageProblem";
@@ -15,6 +17,7 @@ const ORGANIZER = [["matches", "Matches"], ["check-in-code", "Check-in QR code"]
 
 export function StaffLayout() {
   const me = useMe();
+  const ai = useQuery(api.invAi.available, me && isOrganizer(me) ? {} : "skip");
   const { signOut } = useAuthActions();
   const { pathname } = useLocation();
   const [open, setOpen] = useState(false);
@@ -30,7 +33,7 @@ export function StaffLayout() {
   }, [open]);
   if (me === undefined) return <Waiting />;
   if (me === null) return <Navigate to="/signin" replace />;
-  const more = [...MORE, ...(isOrganizer(me) ? ORGANIZER : [])];
+  const more = [...MORE, ...(isOrganizer(me) ? ORGANIZER : []), ...(ai ? [["ai", "AI help"] as const] : [])];
   const link = ({ isActive }: { isActive: boolean }) =>
     cn("flex min-h-11 items-center rounded-md px-3 text-sm font-medium whitespace-nowrap transition-colors",
       isActive ? "bg-muted text-foreground" : "text-muted-foreground hover:text-foreground");
