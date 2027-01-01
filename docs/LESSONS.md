@@ -24,3 +24,4 @@
 - The caching rule knew only Vite's file names, so the TV's files were fetched again at every reload. Rule: test the cache header with a real name from each build.
 - A browser check of a network failure passed because the cut never happened. Rule: log the failure you simulate, and check the log before believing the pass.
 - A trial meant to prove a test catches leaks "failed" for an unrelated reason. Rule: get the test green first, then break the code, and read why it failed.
+- The merge guide failed two reviews because it was written from reading. Compiling each step as its own folder found the gaps in a minute. Rule: run a guide, don't just read it.

@@ -28,8 +28,11 @@ export function StaffLayout() {
   useEffect(() => {
     if (!open) return;
     const close = (e: KeyboardEvent) => { if (e.key === "Escape") { setOpen(false); menuButton.current?.focus(); } };
+    // Any tap closes it too, on a link or beside the menu. The button itself already does.
+    const tapped = (e: MouseEvent) => { if (!menuButton.current?.contains(e.target as Node)) setOpen(false); };
     window.addEventListener("keydown", close);
-    return () => window.removeEventListener("keydown", close);
+    document.addEventListener("click", tapped);
+    return () => { window.removeEventListener("keydown", close); document.removeEventListener("click", tapped); };
   }, [open]);
   if (me === undefined) return <Waiting />;
   if (me === null) return <Navigate to="/signin" replace />;
@@ -55,8 +58,8 @@ export function StaffLayout() {
         </div>
         {open && (
           <nav id="menu" aria-label="All pages" className="mx-auto grid max-h-[calc(100svh-3.5rem)] w-full max-w-5xl grid-cols-2 overflow-y-auto border-t px-2 py-2 sm:grid-cols-4">
-            {MAIN.map(([to, label]) => <NavLink key={to} to={`/app/${to}`} onClick={() => setOpen(false)} className={(s) => cn(link(s), "md:hidden")}>{label}</NavLink>)}
-            {more.map(([to, label]) => <NavLink key={to} to={`/app/${to}`} onClick={() => setOpen(false)} className={link}>{label}</NavLink>)}
+            {MAIN.map(([to, label]) => <NavLink key={to} to={`/app/${to}`} className={(s) => cn(link(s), "md:hidden")}>{label}</NavLink>)}
+            {more.map(([to, label]) => <NavLink key={to} to={`/app/${to}`} className={link}>{label}</NavLink>)}
             <Button variant="ghost" className="justify-start px-3 text-muted-foreground" onClick={() => void signOut()}>Sign out</Button>
           </nav>
         )}

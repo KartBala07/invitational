@@ -118,3 +118,14 @@ test("opened without a connection, it says so instead of only loading", () => {
     expect(screen.getByRole("status").textContent).toContain("No connection");
   } finally { vi.useRealTimers(); }
 });
+
+test("waiting for data on a link that looks open but is dead says what to check", () => {
+  vi.useFakeTimers();
+  try {
+    delete server.queries["invQueue:state"];
+    render(<MemoryRouter initialEntries={["/app/queue"]}><QueuePage /></MemoryRouter>);
+    expect(screen.getByRole("status").textContent).toBe("Loading…");
+    act(() => { vi.advanceTimersByTime(4100); });
+    expect(screen.getByRole("status").textContent).toContain("Check this phone's connection");
+  } finally { vi.useRealTimers(); }
+});

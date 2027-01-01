@@ -51,7 +51,7 @@ Each module has the public functions for one page. Names ending in `*` are inter
 ## Replace the sign-in
 
 1. Follow the SDK's own setup: `groveAuthConfig()` in `convex/auth.config.ts`, and its sign-in pieces in the frontend. Then the Grove's users arrive instead of `invUsers`.
-2. Rewrite `getStaff` and the three `require…` functions in `convex/access.ts` on top of the SDK's `groveUser(ctx)`, `isManager` and `userInGroup`. Nothing else checks a role. A possible mapping, which is yours to decide:
+2. Rewrite `getStaff` and the three `require…` functions in `convex/access.ts` on top of the SDK's `groveUser(ctx)`, `isManager` and `userInGroup`. Nothing else refuses anyone. Three places also read `me.role` to decide what to show: `invSchedule.ts`, `invToday.ts` and `invVolunteers.ts`. Keep a `role` on what `getStaff` returns and they work as they are. A possible mapping, which is yours to decide:
 
    | Here | Means | In the Grove |
    | --- | --- | --- |
@@ -60,7 +60,9 @@ Each module has the public functions for one page. Names ending in `*` are inter
    | `queuer` | Queue, issues, schedule. **Never contacts** | Any active member (`requireActiveUser`) |
 
 3. Change `v.id("invUsers")` in the schema to the way your app refers to a person. Fields: `handledBy`, `createdBy`, `approvedBy`, `reportedBy`, `ownerId`, `people` and `by`. The compiler lists every place.
-4. Delete `invAccounts.ts`, `invStaff.ts`, `invDemo.ts`, `auth.ts`, the `accounts/` pages and `SETUP_CODE`.
+4. Delete `invAccounts.ts`, `invStaff.ts`, `invDemo.ts`, `auth.ts` and `SETUP_CODE`. In `src/features/invitational/accounts/`, delete everything **except** `SettingsPage.tsx` and `HistoryPage.tsx`. In `SettingsPage.tsx`, remove `DemoSection`.
+   - The pages learn who is signed in from `shared/useMe.ts`, which calls `invAccounts.me`. Add a small `me` query of your own that returns `getStaff(ctx)`'s `name` and `role`, or null, and call that instead.
+   - `StaffLayout.tsx` and `routes.tsx` are this app's menu and addresses. Use your own, and keep `PageProblem` and `ConnectionNote` around the pages.
 5. Keep the role tests. They run functions as every role, so they will tell you if the new checks let someone through. First rewrite the `staff()` helper in `tests/convex/setup.ts`: it signs in through `invAccounts.signInWithCode`, which step 4 deletes. Make it return `t.withIdentity(...)` with the identity your sign-in produces.
 
 **People without Grove accounts** still need four things, which don't depend on the sign-in: public registration, the check-in QR code, private team links and the TV. They use their own random tokens.
@@ -83,8 +85,8 @@ Outreach already handles volunteers, hours and credits. This app keeps only shif
 - **The TV page.** `scripts/build-tv.ts` turns `tv/` into `tv.html` and two files. The page calls `/api/tv/...` on its own address, so it must be served from the same address as those routes. The simplest way is to keep the `@convex-dev/static-hosting` component and `invSite.ts` for the TV only: route `/tv` and `/assets/tv-*` to `serveSite`, and upload the build on each deploy.
 - **TV updates.** `invBoard` reads the current build's id from that component, and a TV moves to the new page when the id changes. `/tv?v=...` must be sent with `max-age=60`, and the two files as `immutable`. If you host the page another way, return your own build id in `invBoard.ts` and keep those headers, or a TV can lose its board during an update.
 - **Daily jobs.** `convex/crons.ts` has three: delete contacts, delete old links, delete expired TV pairings.
-- **Modules that use each other.** `invBoard` uses `invQueue`, `invEvent` and `invAnnouncements`. `invAnnouncements` uses `invIssues`. `invToday` uses `invSchedule`, `invIssues` and `invVolunteers`. `invTeamLinks` uses `invTeams` and `invAnnouncements`.
-- **Pages.** `tapGuard`, `focusKeeper` and `takeUrlToken` start in `src/main.tsx`. The last one takes secret links out of the address bar, so run it before anything else.
+- **Modules that use each other.** `invMatches` uses `invQueue`. `invCheckIn` and `invRegistration` use `invTeams`. `invBoard` uses `invQueue`, `invEvent` and `invAnnouncements`. `invAnnouncements` uses `invIssues`. `invToday` uses `invSchedule`, `invIssues` and `invVolunteers`. `invTeamLinks` uses `invTeams` and `invAnnouncements`.
+- **Pages.** `tapGuard`, `focusKeeper` and `takeUrlToken` start in `src/main.tsx`. The last one takes secret links out of the address bar, so run it before anything else. The Queue page needs the `.bottom-bar` and `.bar-space` rules in `src/index.css`, and the pages use its `attention` and `alliance` colors.
 
 ## Security notes
 
@@ -100,17 +102,17 @@ Full details are in [SECURITY.md](SECURITY.md).
 
 ## Suggested order of small pull requests
 
-Each one works by itself and can be reviewed alone.
+Each one builds on the ones before it. On January 1, 2027 each step was type checked by itself with exactly these files. Nobody has run them inside a team app.
 
-1. Shared rules in `convex/invLib` with their unit tests, and the rate-limiter component. No pages.
-2. All the `inv*` tables you keep (empty ones do no harm), your sign-in in `access.ts`, the test helper, then event and matches with their role tests.
-3. The queue, with its two-taps-at-once tests.
-4. The TV: pairing, board, page, its hosting and routes, and the backend files `invAnnouncements.ts` and `invIssues.ts` that the board needs. **After this one you can run a queuing room**, once teams are in `invTeams`.
-5. Teams and contacts with encryption and the 30-day deletion. Review this one most carefully.
-6. Public check-in, registration and team links.
-7. Schedule and Today.
+1. All the `inv*` tables you keep (empty ones do no harm), your sign-in in `access.ts`, the shared rules in `convex/invLib` with their unit tests, and the rate-limiter component. No pages.
+2. `invEvent.ts`, `invHistoryLog.ts`, `invQueue.ts` and `invMatches.ts` with the test helper and their tests. The files in `shared/`, and the Matches, Settings and History pages.
+3. The Queue page.
+4. The TV: pairing, board, page, its hosting and routes, and the backend files `invAnnouncements.ts` and `invIssues.ts` that the board needs. From `crons.ts`, only the TV job. **After this one you can run a queuing room**, once teams are in `invTeams`.
+5. The backend for teams and contacts: `invTeams.ts`, `invRetention.ts` and the other two daily jobs. Review this one most carefully.
+6. Check-in, registration and team links, with the team pages and the public pages.
+7. Schedule and Today, with `invVolunteers.ts`, which Today reads.
 8. The issues and announcements pages.
-9. Volunteer gaps, read from Outreach.
+9. Volunteer gaps read from Outreach, then remove `invVolunteers.ts`.
 
 ## Known differences from a team app
 

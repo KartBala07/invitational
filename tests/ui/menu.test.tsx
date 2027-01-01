@@ -26,6 +26,9 @@ test("the menu closes on any tap in it, and stays closed after Back", async () =
   };
   await tap("Today"); // the page already open
   expect(menu()).toBeNull();
+  await userEvent.click(screen.getByRole("button", { name: "Menu" }));
+  await userEvent.click(screen.getByText("Today page")); // beside the menu
+  expect(menu()).toBeNull();
   await tap("Issues");
   expect(screen.getByText("Issues page")).toBeTruthy();
   expect(menu()).toBeNull();

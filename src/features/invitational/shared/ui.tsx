@@ -58,7 +58,15 @@ export function Status({ attention, children }: { attention?: boolean; children:
 }
 
 export const Empty = ({ children }: { children: ReactNode }) => <p className="py-6 text-muted-foreground">{children}</p>;
-export const Loading = () => <p className="p-4 text-muted-foreground" role="status">Loading…</p>;
+/** A link can be dead for a minute before the browser notices, so after a few seconds this says what to check. */
+export function Loading() {
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setSlow(true), 4000);
+    return () => clearTimeout(timer);
+  }, []);
+  return <p className="p-4 text-muted-foreground" role="status">{slow ? "Still loading. Check this phone's connection." : "Loading…"}</p>;
+}
 
 /** Read out by screen readers when it appears. */
 export function Notice({ kind = "error", children }: { kind?: "error" | "ok"; children: ReactNode }) {

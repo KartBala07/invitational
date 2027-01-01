@@ -18,7 +18,7 @@ The address is in the summary of the finished Deploy run.
 
 1. **Owner account:** open the address with `/setup` at the end. Enter your setup code, name, email and a password. It works once.
 2. **Save the key:** copy `DATA_KEY` from the Convex dashboard to your password manager. Without it, saved contact details can't be read.
-3. **Second owner:** open the menu, then **Staff**, and invite one. There is no password reset.
+3. **Second owner:** open the menu, then **Staff**, and invite someone as an organizer. Once they join, tap **Make owner** next to their name. There is no password reset.
 4. **Demo:** open the menu, then **Settings**, then **Load demo event**. It works only while the event is empty.
 5. **TV:** open the address with `/tv` at the end on the TV. On your phone, open the menu, then **TVs**, and type the code.
 6. **QR code:** open the menu, then **Check-in QR code**. Make a code and print the poster.
