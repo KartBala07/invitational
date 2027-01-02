@@ -28,9 +28,17 @@ One Convex project serves everything: the database, the functions, and the built
 
 Matches have an `order` (1, 2, 3...). `invQueue` holds the order on the field, the order being queued, and a `version`. Every tap sends the version it saw. If the version has moved on, the tap does nothing and the page says so. Convex runs mutations as if one at a time, so two taps move one match. Each step is saved with the state before it, which is what Undo restores.
 
+Each alliance always has three places, and an empty one is `null`. `teamsIn` lists the teams that are really in a match. `invQueue.changePlace` swaps one place of the match that is queuing, and the other teams keep their Here marks.
+
+## Ready list and making a match
+
+`invTeams.readyAt` is when a team went on the list. Being put in a match or checking out takes it off. `convex/invLib/ready.ts` holds the rules: fewest matches played first, then who was ready first, and never a team that is on the field, queuing or in a coming match. "Played" is worked out from the queue's steps, so Undo corrects it. `invReady.makeMatch` checks all of this again when it saves, so of two people adding the same teams, one succeeds and the other is told why.
+
 ## Check-in
 
-The QR link is `/c#token`. A phone check-in goes to `invCheckIns` as `waiting`, or `needsLook` if the team isn't known or accepted. It never changes details the team already has. Staff confirm, and only then does it count as met. A repeat says "already checked in" and nothing more.
+The QR link is `/c#token`. A phone check-in goes to `invCheckIns` as `waiting`, or `needsLook` if the team isn't known or accepted. It never changes details the team already has. Staff confirm, and only then does it count as met. A repeat says "already checked in" and nothing more. Staff can type a pit while confirming. If another team that is here has it, nothing is saved until they choose "Use it anyway".
+
+Checking out sets `checkedOutAt`, takes the team off the ready list and frees its pit. If the team is still in a coming match, the page says which. Its contact details stay until the usual deletion.
 
 ## TV
 
@@ -45,6 +53,10 @@ The TV page calls `POST /api/tv/pair/start` and gets a six-character code to sho
 ## Site and headers
 
 `convex/invSite.ts` serves the built files with a strict Content Security Policy, no framing, `noindex` and `no-referrer`. `/tv` has its own policy. `/api/health` reports that the database answers and whether the keys are set, as yes or no.
+
+## What visitors can see
+
+`invVisitors.day` is the only source for the day on `/event`, and its answer is an explicit list: the "Before you come" text, the schedule's titles and times, and on the day the matches by team number. Names of teams and people, pits, issues and contacts are never in it. It doesn't show cancelled blocks, and it shows nothing once the event is over.
 
 ## Time
 

@@ -1,5 +1,7 @@
 # Citrus Invitational HQ: product plan (standalone cloud prototype)
 
+> Updated January 2, 2027 for how the event really runs: a practice day with about 12 teams. "Today" is now "Home", and a match no longer needs six teams.
+
 ## What it is
 
 A standalone web app that runs the Citrus Invitational: team check-in, queuing, the big-screen queue board, the day's schedule, issues, announcements and volunteers.
@@ -24,12 +26,15 @@ It does not score matches or control the field.
 ### 1. Queue control (phone)
 - One screen: who's on the field, who's queuing, who's next.
 - **Call next match** moves everything forward one step. **Undo** reverses the last step. Skip and jump-to-match need a confirmation.
-- Each of the six teams has a large **Here** button, so the queuer sees at a glance who is missing.
+- Each team has a large **Here** button, so the queuer sees at a glance who is missing.
+- A match can have empty places, even a whole alliance. While a match is queuing, a broken team can be swapped for another or its place left empty.
+- **Ready list:** staff mark a team ready. The app suggests the next match: fewest matches played first, then first come, first served. Staff can change it before adding it.
+- Everyone on staff can see how many matches each team has played, because every team should play at least one.
 - Two queuers tapping at the same moment must never skip a match.
 
 ### 2. Queue board (smart TV in another building)
 - Full screen, readable from across a room, with no scrolling, mouse or keyboard.
-- The match being queued fills most of the screen: match number, three red teams, three blue teams.
+- The match being queued fills most of the screen: match number, up to three red teams and three blue teams. Empty places are left out.
 - A thin line along the bottom lists the next matches and their teams. If they don't fit, the line switches between matches every 8 seconds. It doesn't scroll sideways.
 - The match on the field shows small at the top, next to the clock and how late the day is running.
 - Changes appear within 5 seconds of a queuer's tap.
@@ -56,7 +61,7 @@ It does not score matches or control the field.
 ### 3. Self check-in by QR code
 - An organizer makes a QR code and prints a one-page poster with simple instructions. The same address is printed under the code.
 - Any team scans it and fills in a short form on their phone: team number, number of people, one adult contact, and anything they need. No account.
-- The team sees "You're checked in" and where to go. Organizers see "Checked in by phone" and confirm with one tap when they meet the team.
+- The team sees "You're checked in" and where to go. Organizers see "Checked in by phone" and confirm when they meet the team, and type the pit it chose.
 - An unknown team number goes to a "Needs a look" list. It doesn't silently create a team.
 - If a team is already checked in, the form says so and **never shows what was entered before**.
 - A new QR code turns the old one off. Codes stop working after the event.
@@ -85,14 +90,17 @@ It does not score matches or control the field.
 
 ### 4. Teams and registration
 - Public registration form, then Requested, Accepted, Waitlisted or Withdrawn. Accepting past the team cap is refused.
-- Checklist: fee received, forms received, pit assigned, checked in. The app never takes payments.
+- Checklist: forms received, pit, checked in, and fee received if the event has a fee. The app never takes payments.
+- Teams check out with Event Admin when they leave.
+- An optional "Most people per team" only warns. Nobody is turned away by the app.
 - Each team gets a private link to fix its own details. Organizers can import and export CSV.
 
-### 5. Schedule and Today
+### 5. Schedule and Home
 - The day is a list of blocks with a planned start, length, shortest length and optional must-end time.
 - Organizers press **Start** and **Done**. Later times update, and the page says "18 minutes behind" in words.
 - Match list: paste or import. Check it for missing teams, duplicates and a team in both alliances before saving.
-- **Today** shows what needs someone first: urgent issues, empty shifts, teams not checked in.
+- **Home** shows what needs someone first: urgent issues, empty shifts, teams not checked in, and teams that haven't played.
+- The public event page shows the schedule and what to know before coming. On the day it also shows the matches, by team number.
 
 ### 6. Issues, announcements, volunteers
 - **Issues:** reported in under 15 seconds. Open, Someone's on it, or Fixed, with history.
@@ -107,7 +115,7 @@ It does not score matches or control the field.
 
 ## Look and feel
 
-Plain rows with thin lines, status in words, color only when someone must act, phone first, 44 px tap targets, light and dark. Citrus-orange accent. Don't copy the FIRST, VEX or Citrus Circuits logos.
+Plain rows with thin lines, status in words, color only when someone must act, phone first, 44 px tap targets, light and dark. Lime green accent and the team's own Lime logo. Don't copy the FIRST or VEX logos.
 
 ## Privacy and security
 
@@ -138,8 +146,11 @@ Scoring, field control, payments, sending email or texts, judging, student detai
 
 | Question | Default |
 | --- | --- |
-| Date, venue, team cap | Made up, editable in settings. Cap of 36 |
-| Alliances | Three red and three blue teams |
+| Date, venue, team cap | Made up, editable in settings. Cap of 12 |
+| Alliances | Up to three red and three blue teams |
+| Who can mark a team ready and make the next match | Any staff member |
+| Most people per team | Not set |
+| Fee | Off |
 | How far ahead to queue | One match |
 | Time zone | America/Los_Angeles |
 | Name | Citrus Invitational HQ |

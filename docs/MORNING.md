@@ -61,9 +61,9 @@ It can put schedule fixes in order, draft emails to copy, and summarize the day.
 
 ## Screenshots
 
-| TV | Queue | Check-in | Today |
+| TV | Queue | Check-in | Home |
 |---|---|---|---|
-| ![TV board](screenshots/tv-board.png) | ![Queue](screenshots/phone-queue.png) | ![Check-in form](screenshots/phone-check-in-form.png) | ![Today](screenshots/phone-today.png) |
+| ![TV board](screenshots/tv-board.png) | ![Queue](screenshots/phone-queue.png) | ![Check-in form](screenshots/phone-check-in-form.png) | ![Home](screenshots/phone-home.png) |
 
 ## Known problems
 

@@ -1,5 +1,7 @@
 # Build Citrus Invitational HQ: unattended cloud run
 
+> **Finished. Kept as a record: don't follow it.** What is true now is in `docs/STATE.md`.
+
 You are the lead engineer on an overnight build. Deliver the app in `docs/PLAN.md`, tested and ready to show, in this private repository. I'm Bala, the product owner. I'm asleep and my laptop is closed, so nobody will answer questions.
 
 This replaces the earlier plan. The app is **not** a section of Outreach, **not** local, and does **not** use the Grove. Ignore any older instruction that says otherwise.

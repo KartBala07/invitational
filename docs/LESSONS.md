@@ -25,3 +25,6 @@
 - A browser check of a network failure passed because the cut never happened. Rule: log the failure you simulate, and check the log before believing the pass.
 - A trial meant to prove a test catches leaks "failed" for an unrelated reason. Rule: get the test green first, then break the code, and read why it failed.
 - The merge guide failed two reviews because it was written from reading. Compiling each step as its own folder found the gaps in a minute. Rule: run a guide, don't just read it.
+- A check expected "Blue 1 is team 9980" while that team was on the field, where the rule leaves it out. Rule: when a check fails, decide from the brief who is wrong, the app or the check.
+- Counts for queues saved by the older version were wrong, because the new field was missing. Rule: run the new code on data the old code made, in a browser too.
+- Words that fit at 1280 were cut off in a phone's menu. Rule: read the longest option at 375 px.
