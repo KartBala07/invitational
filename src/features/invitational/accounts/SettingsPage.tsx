@@ -13,7 +13,7 @@ import { useMe } from "../shared/useMe";
 import { DemoSection } from "./DemoSection";
 
 type Settings = NonNullable<FunctionReturnType<typeof api.invEvent.settings>>;
-type Editable = Pick<Settings, "name" | "venue" | "date" | "timeZone" | "arrivalInfo" | "registrationOpen"> & { teamCap: string; mostPeople: string };
+type Editable = Pick<Settings, "name" | "venue" | "date" | "timeZone" | "arrivalInfo" | "registrationOpen" | "teamsPayFee"> & { teamCap: string; mostPeople: string };
 
 const ZONES = Intl.supportedValuesOf("timeZone");
 
@@ -71,6 +71,10 @@ function EventForm({ settings }: { settings: Settings }) {
         <label className="mb-4 flex min-h-11 items-center gap-3">
           <Checkbox checked={now.registrationOpen} onCheckedChange={(registrationOpen) => set({ registrationOpen })} />
           Teams can ask to register
+        </label>
+        <label className="mb-4 flex min-h-11 items-center gap-3">
+          <Checkbox checked={now.teamsPayFee} onCheckedChange={(teamsPayFee) => set({ teamsPayFee })} />
+          Teams pay a fee
         </label>
         <Notice>{error}</Notice>
         {saved && <Notice kind="ok">Saved.</Notice>}

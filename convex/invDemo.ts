@@ -7,6 +7,7 @@ import { requireOwner } from "./access";
 import { ensureEvent, getEvent, moveEvent } from "./invEvent";
 import { getQueue, saveQueue } from "./invQueue";
 import { fail } from "./invLib/errors";
+import { teamsIn, type Place } from "./invLib/matches";
 import { encryptField, encryptionReady, newCryptoId } from "./invLib/fieldCrypto";
 import { logHistory } from "./invLib/history";
 import { DAY, MINUTE, offsetMinutes, zonedTime } from "./invLib/time";
@@ -14,44 +15,50 @@ import { DAY, MINUTE, offsetMinutes, zonedTime } from "./invLib/time";
 // Every team number is 9980 to 9999, every phone 555-01xx, every email example.com.
 const TEAMS = [
   "Peel Drivers", "Squeaky Gears", "Marmalade Machine", "Zest Intentions", "Pulp Friction", "Lime Warp", "Tangerine Tornado",
-  "Rind Over Matter", "The Juice Boxes", "Seedy Circuits", "Grapefruit Gravity", "Clementime", "Kumquat Crew", "Sour Power Tools",
-  "Pomelo Pilots", "Citrus Got Real", "Yuzu Later", "Lemon Aiders", "Orange You Ready", "Satsuma Wrestlers",
+  "Rind Over Matter", "The Juice Boxes", "Seedy Circuits", "Grapefruit Gravity", "Clementime", "Kumquat Crew", "Sour Power Tools", "Pomelo Pilots",
 ];
 const FIRST_TEAM = 9980;
-const ACCEPTED = 16;
-const OTHER_STATUSES = ["requested", "requested", "waitlisted", "withdrawn"] as const;
+/** 12 teams were accepted, and the last of them cancelled late. */
+const ACCEPTED = 12;
+const CANCELLED = ACCEPTED - 1;
+const OTHER_STATUSES = ["requested", "requested", "waitlisted"] as const;
+/** Met by staff. The one after them checked in by phone and is waiting to be confirmed. */
+const HERE = 10;
 const FIRST_NAMES = [
   "Avery", "Blake", "Casey", "Devon", "Emery", "Finley", "Gray", "Harper", "Indigo", "Jules", "Kendall", "Lane",
   "Morgan", "Nico", "Oakley", "Parker", "Quinn", "Reese", "Sage", "Tatum", "Uma", "Val", "Wren", "Yael",
 ];
-const MATCHES = 24;
 
-/** 24 matches, each of the 16 teams in exactly 9, and nobody twice in one. */
-export function demoMatches(): { red: number[]; blue: number[] }[] {
-  return Array.from({ length: MATCHES }, (_, m) => {
-    // Walk the teams in order. Every 8 matches, change the step so teams meet new ones.
-    // An odd step visits all 16 before repeating, so six in a row always differ.
-    const step = [1, 3, 5][Math.floor(m / 8)]!;
-    const six = Array.from({ length: 6 }, (_, i) => FIRST_TEAM + (((m * 6 + i) * step) % ACCEPTED));
-    return { red: [six[0]!, six[2]!, six[4]!], blue: [six[1]!, six[3]!, six[5]!] };
-  });
-}
+/** First come, first served, so many have empty places. 9989 and 9990 haven't played. */
+const _ = null;
+export const DEMO_MATCHES: { red: Place[]; blue: Place[] }[] = [
+  { red: [9980, 9981, 9982], blue: [_, _, _] },
+  { red: [9983, _, 9984], blue: [_, _, _] },
+  { red: [9985, 9986, _], blue: [9987, _, _] },
+  { red: [9988, 9980, 9981], blue: [9982, _, 9983] },
+  { red: [9984, 9985, _], blue: [9986, _, _] },
+  { red: [9987, 9988, 9980], blue: [_, _, _] },
+  { red: [9981, _, _], blue: [_, _, _] },
+];
+const ON_FIELD = 5;
+/** On the ready list, and how many minutes ago they said so. */
+const READY = new Map([[9989, 4], [9982, 18], [9983, 11]]);
 
 const DAY_PLAN: { title: string; lengthMin: number; shortestMin: number; mustEnd?: boolean }[] = [
-  { title: "Doors open and team check-in", lengthMin: 45, shortestMin: 30 },
+  { title: "Load-in", lengthMin: 60, shortestMin: 30 },
   { title: "Drivers' meeting", lengthMin: 20, shortestMin: 10 },
-  { title: "Practice matches", lengthMin: 55, shortestMin: 20 },
-  { title: "Matches 1 to 12", lengthMin: 90, shortestMin: 80 },
+  { title: "Calibration and tuning", lengthMin: 100, shortestMin: 60 },
   { title: "Lunch", lengthMin: 45, shortestMin: 30 },
-  { title: "Matches 13 to 24", lengthMin: 90, shortestMin: 80 },
-  { title: "Alliance selection", lengthMin: 20, shortestMin: 15 },
-  { title: "Playoffs", lengthMin: 90, shortestMin: 75 },
-  { title: "Awards and clean-up", lengthMin: 45, shortestMin: 20, mustEnd: true },
+  { title: "Free practice and autos", lengthMin: 105, shortestMin: 60 },
+  { title: "Practice matches", lengthMin: 120, shortestMin: 90 },
+  { title: "Clean-up and load-out", lengthMin: 60, shortestMin: 40, mustEnd: true },
 ];
+/** Practice matches, which is always what's running. */
+const RUNNING = 5;
 const PLAN_LENGTH = DAY_PLAN.reduce((sum, b) => sum + b.lengthMin, 0);
 
-/** How far into the plan "now" is: 30 minutes into the first matches, which is when match 4 plays. */
-const NOW_IN_PLAN = 150;
+/** How far into the plan "now" is: 35 minutes into the practice matches, which is when match 5 plays. */
+const NOW_IN_PLAN = 365;
 const LAST_MINUTE = 24 * 60;
 
 /** Turns a minute of the plan into a minute of today. Late at night or early in the morning the rest of the plan is squeezed to fit. */
@@ -62,7 +69,7 @@ function demoClock(nowMin: number): (planMin: number) => number {
   return (planMin) => Math.round(anchor + (planMin - NOW_IN_PLAN) * (planMin < NOW_IN_PLAN ? before : after));
 }
 
-/** A full day placed so that `nowMin` falls in the first matches, and inside one local day, whatever the time is. */
+/** A full day placed so that `nowMin` falls in the practice matches, and inside one local day, whatever the time is. */
 export function demoBlocks(nowMin: number) {
   const clock = demoClock(nowMin);
   let planned = 0;
@@ -126,55 +133,54 @@ export const load = mutation({
     const date = new Date(local).toISOString().slice(0, 10);
     const nowMin = Math.floor((local % DAY) / MINUTE);
     await moveEvent(ctx, event, date, event.timeZone);
-    await ctx.db.patch("invEvent", event._id, { isDemo: true, teamCap: Math.max(event.teamCap, TEAMS.length) });
+    await ctx.db.patch("invEvent", event._id, { isDemo: true, teamCap: Math.max(event.teamCap, ACCEPTED) });
 
     for (const [i, name] of TEAMS.entries()) {
-      // 0 to 8: met by staff. 9 to 11: checked in by phone. 12 to 15: not here yet.
-      const checkIn = i < 9 ? "confirmed" : i < 12 ? "phone" : "none";
+      const checkIn = i < HERE ? "confirmed" : i < CANCELLED ? "phone" : "none";
       const checkedInAt = now - Math.max(3, 40 - i * 3) * MINUTE;
       const number = FIRST_TEAM + i;
+      const readyFor = READY.get(number);
       const teamId = await ctx.db.insert("invTeams", {
-        number, name, status: i < ACCEPTED ? "accepted" : OTHER_STATUSES[i - ACCEPTED]!, requestedAt: now - (30 - i) * DAY,
-        headcount: 12 + ((i * 7) % 20), feeReceived: i < 13, formsReceived: i < 11, checkIn,
-        ...(i < ACCEPTED - 1 ? { pit: `${"ABCD"[Math.floor(i / 4)]}${(i % 4) + 1}` } : {}),
+        number, name, status: i < CANCELLED ? "accepted" : i === CANCELLED ? "withdrawn" : OTHER_STATUSES[i - ACCEPTED]!, requestedAt: now - (30 - i) * DAY,
+        headcount: 4 + ((i * 5) % 6), feeReceived: false, formsReceived: i < 9, checkIn,
+        ...(i < HERE ? { pit: `${"ABC"[Math.floor(i / 4)]}${(i % 4) + 1}` } : {}),
         ...(checkIn === "confirmed" ? { checkedInAt } : {}),
+        ...(readyFor === undefined ? {} : { readyAt: now - readyFor * MINUTE }),
         ...(i === 3 ? { needs: "A pit near a power outlet" } : i === 7 ? { needs: "Step-free route to the field" } : {}),
+        ...(i === CANCELLED ? { notes: "Cancelled this morning. The robot wasn't ready." } : {}),
       });
       await addContact(ctx, i, "registration", teamId);
       // The last one isn't an accepted team, so someone has to look at it.
-      const needsLook = i === ACCEPTED;
+      const needsLook = i === TEAMS.length - 1;
       if (checkIn === "phone" || needsLook) {
         await ctx.db.insert("invCheckIns", {
-          teamNumber: number, teamId, headcount: 10 + i, status: needsLook ? "needsLook" : "waiting", submittedAt: checkedInAt,
-          submitKey: newCryptoId(), contactId: await addContact(ctx, i + (needsLook ? 7 : 11), "checkin"),
-          ...(i === 10 ? { needs: "We're missing a battery charger" } : {}),
+          teamNumber: number, teamId, headcount: 4 + (i % 5), status: needsLook ? "needsLook" : "waiting", submittedAt: checkedInAt,
+          submitKey: newCryptoId(), contactId: await addContact(ctx, i + (needsLook ? 8 : 11), "checkin"),
+          ...(i === HERE ? { needs: "We're missing a battery charger" } : {}),
         });
       }
     }
 
-    const matches = demoMatches();
-    for (const [i, m] of matches.entries()) {
-      // Match 4 is on the field and 5 is queuing, with two of its teams still missing.
-      const here = i < 4 ? [...m.red, ...m.blue] : i === 4 ? [...m.red, ...m.blue].filter((n) => n < FIRST_TEAM + 12).slice(0, 4) : [];
+    for (const [i, m] of DEMO_MATCHES.entries()) {
+      // Everyone came to the matches so far. One team is still missing from the one that's queuing.
+      const here = i < ON_FIELD ? teamsIn(m) : i === ON_FIELD ? teamsIn(m).slice(0, 2) : [];
       await ctx.db.insert("invMatches", { order: i + 1, label: String(i + 1), ...m, here, skipped: false });
     }
-    await playTo(ctx, by._id, 4, 7);
+    await playTo(ctx, by._id, ON_FIELD, 7);
 
     const blocks = demoBlocks(nowMin);
+    // So the page has something to say about running behind.
+    const late = Math.min(6, Math.max(0, Math.floor((nowMin - blocks[RUNNING]!.plannedStartMin) / 2)));
     const at = (min: number) => Math.min(now, zonedTime(date, min, event.timeZone));
     for (const [i, b] of blocks.entries()) {
-      const late = i < 2 ? 0 : Math.min(6, Math.max(0, Math.floor((nowMin - blocks[3]!.plannedStartMin) / 2))); // so the page has something to say about running behind
-      const start = b.plannedStartMin + late;
-      const end = start + b.lengthMin;
-      await ctx.db.insert("invBlocks", {
-        ...b,
-        ...(start <= nowMin ? { startedAt: at(start) } : {}),
-        ...(end <= nowMin ? { doneAt: at(end) } : {}),
-      });
+      // Near midnight the squeezed times don't quite fit, so what's done and what's running goes by place, not by the clock.
+      const start = b.plannedStartMin + (i < RUNNING - 1 ? 0 : late);
+      const end = b.plannedStartMin + b.lengthMin + (i < RUNNING - 2 ? 0 : late);
+      await ctx.db.insert("invBlocks", { ...b, ...(i <= RUNNING ? { startedAt: at(start) } : {}), ...(i < RUNNING ? { doneAt: at(end) } : {}) });
     }
 
     const issues = [
-      { title: "Scoring tablet won't charge", place: "Field", urgent: true, status: "open" },
+      { title: "Field tablet won't charge", place: "Field", urgent: true, status: "open" },
       { title: "Pit B3 has no power", place: "Pits", urgent: false, status: "working" },
       { title: "More water for the volunteer table", place: "Lobby", urgent: false, status: "open" },
       { title: "Side door was locked", place: "Loading dock", urgent: false, status: "fixed" },
@@ -190,10 +196,10 @@ export const load = mutation({
 
     const clock = demoClock(nowMin);
     const shifts = [
-      { title: "Check-in desk", place: "Lobby", from: 0, length: 120, needed: 2, people: [by._id] },
-      { title: "Queuing", place: "Field entrance", from: 120, length: 150, needed: 2, people: [] },
-      { title: "Field reset", place: "Field", from: 120, length: 150, needed: 4, people: [by._id] },
-      { title: "Clean-up", from: 455, length: 45, needed: 6, people: [] },
+      { title: "Event Admin", place: "Lobby", from: 0, length: 120, needed: 2, people: [by._id] },
+      { title: "Queuing", place: "Field entrance", from: 330, length: 120, needed: 2, people: [] },
+      { title: "Field reset", place: "Field", from: 330, length: 120, needed: 4, people: [by._id] },
+      { title: "Clean-up", from: 450, length: 60, needed: 6, people: [] },
     ];
     for (const { from, length, ...shift } of shifts) {
       await ctx.db.insert("invShifts", { ...shift, startMin: Math.max(0, clock(from)), endMin: Math.max(clock(from) + 1, clock(from + length)) });
@@ -202,7 +208,7 @@ export const load = mutation({
     const announcements = [
       { text: "Volunteers: meet at the lobby table ten minutes before your shift.", audience: "staff", urgent: false, ago: 50 },
       { text: "Teams: please keep the aisles in the pits clear.", audience: "teams", urgent: false, ago: 25 },
-      { text: "Welcome to the Citrus Invitational! Lunch is in the courtyard.", audience: "everyone", urgent: false, ago: 5, tvUntil: now + 60 * MINUTE },
+      { text: "Practice matches are first come, first served. Tell Event Admin when your team is ready.", audience: "everyone", urgent: false, ago: 5, tvUntil: now + 60 * MINUTE },
     ] as const;
     for (const { ago, ...rest } of announcements) {
       await ctx.db.insert("invAnnouncements", { ...rest, createdBy: by._id, createdAt: now - ago * MINUTE });

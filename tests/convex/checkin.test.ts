@@ -25,7 +25,7 @@ async function start() {
 const rows = (t: T) => t.run((ctx) => ctx.db.query("invCheckIns").collect());
 const contacts = (t: T) => t.run((ctx) => ctx.db.query("invContacts").collect());
 const team = (t: T, number: number) => t.run(async (ctx) => (await ctx.db.query("invTeams").withIndex("by_number", (q) => q.eq("number", number)).unique())!);
-const ARRIVAL = "Go to the pit desk inside the main doors. Someone will show you to your pit.";
+const ARRIVAL = "Go to Event Admin inside the main doors. Pits are first come, first served, so you can choose one there.";
 const DONE = { status: "done", arrivalInfo: ARRIVAL };
 
 describe("the code", () => {

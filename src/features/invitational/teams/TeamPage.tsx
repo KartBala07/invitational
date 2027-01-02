@@ -98,7 +98,7 @@ function Checklist({ team, timeZone }: { team: Team; timeZone: string }) {
   return (
     <Section title="Checklist">
       <Rows>
-        {box("Fee received", team.feeReceived, { feeReceived: !team.feeReceived })}
+        {team.teamsPayFee && box("Fee received", team.feeReceived, { feeReceived: !team.feeReceived })}
         {box("Forms received", team.formsReceived, { formsReceived: !team.formsReceived })}
         <Row>
           <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => void savePit(e)}>

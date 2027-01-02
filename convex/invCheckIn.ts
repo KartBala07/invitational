@@ -17,8 +17,8 @@ import { cleanHeadcount, teamByNumber } from "./invTeams";
 import { vTeamStatus } from "./schema";
 
 const LIST_LIMIT = 200;
-const BAD_CODE = "This check-in code has stopped working. Please go to the pit desk.";
-const BUSY = "Lots of teams are checking in right now. Wait a minute and try again, or go to the pit desk.";
+const BAD_CODE = "This check-in code has stopped working. Please go to Event Admin.";
+const BUSY = "Lots of teams are checking in right now. Wait a minute and try again, or go to Event Admin.";
 
 // ---------- The code ----------
 
@@ -129,7 +129,7 @@ export const submit = mutation({
 
     const sent = await ctx.db.query("invCheckIns").withIndex("by_submitKey", (q) => q.eq("submitKey", args.submitKey)).first();
     if (sent) return done;
-    if (!encryptionReady()) return error("Check-in by phone isn't ready yet. Please go to the pit desk.");
+    if (!encryptionReady()) return error("Check-in by phone isn't ready yet. Please go to Event Admin.");
 
     const teamNumber = number.value;
     const allowed =
@@ -276,7 +276,7 @@ async function savePit(ctx: MutationCtx, me: Staff, team: Doc<"invTeams">, chose
 const openForTeam = async (ctx: MutationCtx, team: Doc<"invTeams">) =>
   (await byNumber(ctx, team.number)).filter((r) => r.teamId === team._id && r.status === "waiting");
 
-/** For a team that comes to the desk without using the QR code. */
+/** For a team that comes to Event Admin without using the QR code. */
 export const checkInAtDesk = mutation({
   args: { teamNumber: v.number(), ...pitArgs },
   returns: vConfirmed,
@@ -297,7 +297,7 @@ export const checkInAtDesk = mutation({
       await confirmRow(ctx, me, fromPhone, team, chosen);
     } else {
       await ctx.db.patch("invTeams", team._id, { checkIn: "confirmed", checkedInAt: Date.now(), ...chosen });
-      await logHistory(ctx, me, withPit("Checked in at the desk", chosen.pit), `Team ${team.number}`);
+      await logHistory(ctx, me, withPit("Checked in by staff", chosen.pit), `Team ${team.number}`);
     }
     return null;
   },

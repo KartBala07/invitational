@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { api, internal } from "../../convex/_generated/api";
-import { CLEAR_WORDS, demoBlocks, demoMatches } from "../../convex/invDemo";
+import { CLEAR_WORDS, DEMO_MATCHES, demoBlocks } from "../../convex/invDemo";
 import { getEvent } from "../../convex/invEvent";
 import { teamsIn } from "../../convex/invLib/matches";
 import { decryptField } from "../../convex/invLib/fieldCrypto";
@@ -56,7 +56,7 @@ test("two taps load it once", async () => {
   const owner = await staff(t, "owner");
   const results = await Promise.allSettled([1, 2].map(() => owner.as.mutation(api.invDemo.load, {})));
   expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
-  expect(await t.run(async (ctx) => (await ctx.db.query("invTeams").collect()).length)).toBe(20);
+  expect(await t.run(async (ctx) => (await ctx.db.query("invTeams").collect()).length)).toBe(15);
 });
 
 test("without the encryption key nothing is loaded", async () => {
@@ -71,7 +71,7 @@ test("everyone in it is made up, and contacts are encrypted", async () => {
   const { t } = await loaded();
   await t.run(async (ctx) => {
     const contacts = await ctx.db.query("invContacts").collect();
-    expect(contacts).toHaveLength(24);
+    expect(contacts).toHaveLength(17);
     for (const c of contacts) {
       const read = (field: "name" | "email" | "phone") => decryptField(c[`${field}Enc`]!, { table: "invContacts", cryptoId: c.cryptoId, field });
       expect(await read("phone")).toMatch(/^555-01\d\d$/);
@@ -79,8 +79,8 @@ test("everyone in it is made up, and contacts are encrypted", async () => {
       expect(await read("name")).toMatch(/^[A-Z][a-z]+ Example$/);
     }
     const teams = await ctx.db.query("invTeams").collect();
-    expect(teams.map((x) => x.number)).toEqual(Array.from({ length: 20 }, (_, i) => 9980 + i));
-    expect(new Set(teams.map((x) => x.name)).size).toBe(20);
+    expect(teams.map((x) => x.number)).toEqual(Array.from({ length: 15 }, (_, i) => 9980 + i));
+    expect(new Set(teams.map((x) => x.name)).size).toBe(15);
     const all = [];
     for (const table of TABLES) all.push(...(await ctx.db.query(table).collect()));
     const text = JSON.stringify(all);
@@ -97,30 +97,53 @@ test("it is a believable day, happening now", async () => {
     expect(e.startsAt <= Date.now() && Date.now() < e.endsAt).toBe(true);
     const teams = await ctx.db.query("invTeams").collect();
     const accepted = new Set(teams.filter((x) => x.status === "accepted").map((x) => x.number));
-    expect(accepted.size).toBe(16);
+    // 12 accepted, and one of them cancelled late.
+    expect([accepted.size, teams.filter((x) => x.status === "withdrawn").length]).toEqual([11, 1]);
+    for (const x of teams) expect(x.headcount! >= 4 && x.headcount! <= 9).toBe(true);
+    expect([Math.min(...teams.map((x) => x.headcount!)), Math.max(...teams.map((x) => x.headcount!))]).toEqual([4, 9]);
     expect(new Set(teams.map((x) => x.status)).size).toBe(4);
     const matches = await ctx.db.query("invMatches").withIndex("by_order").collect();
-    expect(matches.map((m) => m.order)).toEqual(Array.from({ length: 24 }, (_, i) => i + 1));
+    expect(matches.map((m) => m.order)).toEqual(Array.from({ length: 7 }, (_, i) => i + 1));
     for (const m of matches) for (const n of teamsIn(m)) expect(accepted.has(n)).toBe(true);
     const checkIns = await ctx.db.query("invCheckIns").collect();
-    expect(checkIns.map((c) => c.status).sort()).toEqual(["needsLook", "waiting", "waiting", "waiting"]);
+    expect(checkIns.map((c) => c.status).sort()).toEqual(["needsLook", "waiting"]);
     const blocks = await ctx.db.query("invBlocks").collect();
     for (const b of blocks) expect((b.startedAt ?? 0) <= Date.now() && (b.doneAt ?? 0) <= Date.now()).toBe(true);
-    expect(blocks.filter((b) => b.startedAt && !b.doneAt).length).toBeLessThanOrEqual(1);
+    expect(blocks.filter((b) => b.startedAt && !b.doneAt).map((b) => b.title)).toEqual(["Practice matches"]);
     for (const table of ["invIssues", "invShifts", "invAnnouncements"] as const) expect(await ctx.db.query(table).first()).not.toBeNull();
   });
   expect(await owner.as.query(api.invDemo.state, {})).toEqual({ isDemo: true, canLoad: false });
 });
 
+// Los Angeles is 8 hours behind in January. Just after and just before midnight, early, midday and late.
+test.each(["08:00:00", "08:00:30", "08:07:00", "14:30:00", "20:00:00", "03:30:00", "07:55:00", "07:59:59"])("at %s UTC it is the middle of the practice matches", async (time) => {
+  vi.useFakeTimers({ toFake: ["Date"], now: Date.parse(`2027-01-15T${time}Z`) });
+  const { t, owner } = await loaded();
+  const now = Date.now();
+  const day = (await owner.as.query(api.invSchedule.list, { now }))!;
+  expect(day.isEventDay).toBe(true);
+  expect(day.blocks.map((b) => `${b.title}: ${b.state}`)).toEqual([
+    "Load-in: done", "Drivers' meeting: done", "Calibration and tuning: done", "Lunch: done", "Free practice and autos: done",
+    "Practice matches: running", "Clean-up and load-out: next",
+  ]);
+  const queue = await owner.as.query(api.invQueue.state, {});
+  expect([queue.onField?.label, queue.queuing?.label, queue.next.map((m) => m.label)]).toEqual(["5", "6", ["7"]]);
+  expect((await t.query(internal.invBoard.board, { now })).phase).toBe("running");
+  const ready = await owner.as.query(api.invReady.state, {});
+  expect(ready.teams.filter((x) => x.readyAt !== null).map((x) => x.number)).toEqual([9989, 9982, 9983]);
+  expect(ready.suggested).toEqual([9989, 9982, 9983]);
+  expect(ready.teams.filter((x) => x.played === 0).map((x) => x.number)).toEqual([9989, 9990]);
+  expect((await owner.as.query(api.invToday.get, { now }))!.items.find((i) => i.key === "not-played")).toMatchObject({ text: "2 teams haven't played yet", note: "Team 9989, 9990" });
+});
+
 describe("the plan", () => {
-  test("no team plays twice in a match, every team plays 9, and red and blue have three each", () => {
-    const plays = new Map<number, number>();
-    for (const m of demoMatches()) {
-      const six = [...m.red, ...m.blue];
-      expect([m.red.length, m.blue.length, new Set(six).size]).toEqual([3, 3, 6]);
-      for (const n of six) plays.set(n, (plays.get(n) ?? 0) + 1);
+  test("every match has three places a side, at least one team, nobody twice, and most have an empty place", () => {
+    for (const m of DEMO_MATCHES) {
+      const teams = teamsIn(m);
+      expect([m.red.length, m.blue.length, new Set(teams).size]).toEqual([3, 3, teams.length]);
+      expect(teams.length).toBeGreaterThan(0);
     }
-    expect([...plays.values()]).toEqual(Array(16).fill(9));
+    expect(DEMO_MATCHES.filter((m) => teamsIn(m).length < 6).length).toBeGreaterThan(DEMO_MATCHES.length / 2);
   });
   test("the day fits inside midnight to midnight and covers the current time", () => {
     for (let now = 0; now < 1440; now++) {
@@ -130,9 +153,9 @@ describe("the plan", () => {
       expect(last.plannedStartMin + last.lengthMin).toBeLessThanOrEqual(1440);
       expect(blocks[0]!.plannedStartMin <= now && now < last.plannedStartMin + last.lengthMin).toBe(true);
       for (const b of blocks) expect(b.lengthMin >= b.shortestMin && b.shortestMin >= 1).toBe(true);
-      // Match 4 of 24 is on the field, so the first matches must be running, even late at night.
-      const first = blocks[3]!;
-      if (now >= 10 && now < 1380) expect(first.plannedStartMin <= now && now < first.plannedStartMin + first.lengthMin).toBe(true);
+      const matches = blocks[5]!;
+      expect(matches.title).toBe("Practice matches");
+      if (now >= 10 && now < 1430) expect(matches.plannedStartMin <= now && now < matches.plannedStartMin + matches.lengthMin).toBe(true);
     }
   });
 });

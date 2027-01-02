@@ -27,7 +27,7 @@ export function DemoSection() {
           </form>
         ) : demo.canLoad ? (
           <>
-            <p>Fill the app with 20 made-up teams, 24 matches and a full day, so you can try everything.</p>
+            <p>Fill the app with 15 made-up teams, 7 matches and a full practice day, so you can try everything.</p>
             <Button variant="outline" disabled={busy} onClick={() => setAsking(true)}>{busy ? "Loading…" : "Load demo event"}</Button>
           </>
         ) : <p>The demo only loads into an empty app. This one already has event information.</p>}

@@ -69,15 +69,15 @@ test("check-in: phones get the right keyboards", () => {
   expect(screen.getByLabelText("Mobile number").getAttribute("type")).toBe("tel");
   expect(screen.getByLabelText("Mobile number").getAttribute("autocomplete")).toBe("tel");
 });
-test("check-in: a missing or dead code points to the pit desk", () => {
+test("check-in: a missing or dead code points to Event Admin", () => {
   openLink("");
   render(<CheckInPage />);
-  expect(screen.getByText(/pit desk/)).toBeTruthy();
+  expect(screen.getByText(/Event Admin/)).toBeTruthy();
   cleanup();
   server.queries["invCheckIn:codeInfo"] = { valid: false, eventName: event.name };
   openLink(`#${TOKEN}`);
   render(<CheckInPage />);
-  expect(screen.getByText(/stopped working.*pit desk/)).toBeTruthy();
+  expect(screen.getByText(/stopped working.*Event Admin/)).toBeTruthy();
   expect(screen.queryByRole("button")).toBeNull();
 });
 test("poster: shown after making a code, with the address under it; replacing a live one asks first", async () => {

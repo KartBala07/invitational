@@ -11,7 +11,7 @@ For Mike, or whoever moves this into a team app. Nothing here has been done to a
 | Queue: call, skip, jump, undo, mark teams here | Queuers, on a phone |
 | TV board, paired with a code, no account on the TV | Everyone in the queuing room |
 | Registration, waitlist, team cap, fee and forms, CSV in and out | Organizers |
-| Check-in from a QR code, no account needed, confirmed by staff | Teams and the pit desk |
+| Check-in from a QR code, no account needed, confirmed by staff | Teams and Event Admin |
 | Schedule with the current delay and ways to catch up | Organizers, all staff can read |
 | Issues, announcements, shifts, Today | All staff |
 

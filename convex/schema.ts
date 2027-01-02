@@ -19,6 +19,8 @@ export default defineSchema({
     teamCap: v.number(),
     /** Most people a team should bring. Missing means no limit. Going over only warns. */
     mostPeople: v.optional(v.number()),
+    /** Show "Fee received". Missing on older events: then it shows if any team's fee is marked. */
+    teamsPayFee: v.optional(v.boolean()),
     arrivalInfo: v.string(), // "Where to go" text shown after check-in
     registrationOpen: v.boolean(),
     startsAt: v.number(), // local midnight at the start of the day

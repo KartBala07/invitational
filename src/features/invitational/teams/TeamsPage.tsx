@@ -84,13 +84,13 @@ function OrganizerTeams({ timeZone, most }: { timeZone: string; most: number | n
         {shown.length === 0 && <Empty>{data.teams.length === 0 ? "No teams yet. Add one, import a list, or share the registration page." : "No teams match. Clear the search or choose another status."}</Empty>}
         <Rows>
           {shown.map((t) => {
-            const missing = [!t.feeReceived && "fee", !t.formsReceived && "forms", !t.pit && "pit"].filter(Boolean).join(", ");
+            const missing = [data.teamsPayFee && !t.feeReceived && "fee", !t.formsReceived && "forms", !t.pit && "pit"].filter(Boolean).join(", ");
             return (
               <Row key={t.id}>
                 <TeamLink number={t.number} name={t.name} />
                 <div className="basis-64 text-sm">
                   <Status attention={t.status === "requested"}>{STATUS_WORD[t.status]}</Status>
-                  {t.status === "accepted" && <span className="text-muted-foreground"> · {presence(t)} · {matchesPlayed(t.played)}<br />{missing ? `Still needs: ${missing}` : `Pit ${t.pit}. Fee and forms received.`}</span>}
+                  {t.status === "accepted" && <span className="text-muted-foreground"> · {presence(t)} · {matchesPlayed(t.played)}<br />{missing ? `Still needs: ${missing}` : `Pit ${t.pit}. ${data.teamsPayFee ? "Fee and forms" : "Forms"} received.`}</span>}
                   {t.status === "accepted" && overLimit(t.headcount, most) && <span className="block"><Status attention>{people(t.headcount ?? 0)}. {overLimit(t.headcount, most)}.</Status></span>}
                 </div>
               </Row>

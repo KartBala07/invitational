@@ -3,7 +3,7 @@ import { v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
 import { mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
 import { requireOrganizer, requireQueuer, type Staff } from "./access";
-import { getEvent } from "./invEvent";
+import { getEvent, showsFee } from "./invEvent";
 import { matchesPlayed } from "./invReady";
 import { cleanContact, mergeContact, readContact, replaceMainContact, saveContact, teamContacts, type Contact } from "./invLib/contacts";
 import { TEAM_COLUMNS, readTeamRows, toCsv, type Problem, type TeamRow } from "./invLib/csv";
@@ -82,7 +82,7 @@ const vCheckIn = v.union(v.literal("none"), v.literal("phone"), v.literal("confi
 export const list = query({
   args: {},
   returns: v.object({
-    teamCap: v.number(), more: v.boolean(),
+    teamCap: v.number(), more: v.boolean(), /** Show the fee. */ teamsPayFee: v.boolean(),
     teams: v.array(v.object({
       id: v.id("invTeams"), number: v.number(), name: v.string(), status: vTeamStatus, headcount: v.union(v.number(), v.null()),
       pit: v.union(v.string(), v.null()), feeReceived: v.boolean(), formsReceived: v.boolean(), checkIn: vCheckIn, checkedOut: v.boolean(), played: v.number(),
@@ -92,8 +92,9 @@ export const list = query({
     await requireOrganizer(ctx);
     const groups = await Promise.all(STATUSES.map((s) => byStatus(ctx, s, PER_STATUS + 1)));
     const played = await matchesPlayed(ctx);
+    const event = await getEvent(ctx);
     return {
-      teamCap: (await getEvent(ctx))?.teamCap ?? 0,
+      teamCap: event?.teamCap ?? 0, teamsPayFee: await showsFee(ctx, event),
       more: groups.some((g) => g.length > PER_STATUS),
       teams: groups.flatMap((g) => g.slice(0, PER_STATUS)).map((t) => ({
         id: t._id, number: t.number, name: t.name, status: t.status, headcount: t.headcount ?? null, pit: t.pit ?? null,
@@ -126,7 +127,7 @@ export const get = query({
   returns: v.union(v.null(), v.object({
     id: v.id("invTeams"), number: v.number(), name: v.string(), status: vTeamStatus, requestedAt: v.number(),
     headcount: v.union(v.number(), v.null()), needs: v.string(), notes: v.string(), pit: v.string(),
-    feeReceived: v.boolean(), formsReceived: v.boolean(), checkIn: vCheckIn, checkedInAt: v.union(v.number(), v.null()), checkedOut: v.boolean(),
+    feeReceived: v.boolean(), formsReceived: v.boolean(), checkIn: vCheckIn, checkedInAt: v.union(v.number(), v.null()), checkedOut: v.boolean(), teamsPayFee: v.boolean(),
     contacts: v.array(v.object({
       id: v.id("invContacts"), name: vMaybe, email: vMaybe, phone: vMaybe, readable: v.boolean(), fromCheckIn: v.boolean(),
     })),
@@ -145,7 +146,7 @@ export const get = query({
     return {
       id: t._id, number: t.number, name: t.name, status: t.status, requestedAt: t.requestedAt,
       headcount: t.headcount ?? null, needs: t.needs ?? "", notes: t.notes ?? "", pit: t.pit ?? "",
-      feeReceived: t.feeReceived, formsReceived: t.formsReceived, checkIn: t.checkIn, checkedInAt: t.checkedInAt ?? null, checkedOut: t.checkedOutAt !== undefined, contacts,
+      feeReceived: t.feeReceived, formsReceived: t.formsReceived, checkIn: t.checkIn, checkedInAt: t.checkedInAt ?? null, checkedOut: t.checkedOutAt !== undefined, teamsPayFee: await showsFee(ctx, await getEvent(ctx)), contacts,
     };
   },
 });
@@ -214,6 +215,9 @@ export const setChecklist = mutation({
       ...(formsReceived === undefined ? {} : { formsReceived }),
       ...(cleanPit === undefined ? {} : { pit: cleanPit || undefined }),
     });
+    // On an older event the fee shows because one is marked. Keep it showing after the last mark is taken back.
+    const event = await getEvent(ctx);
+    if (feeReceived !== undefined && event && event.teamsPayFee === undefined) await ctx.db.patch("invEvent", event._id, { teamsPayFee: true });
     const what = [
       feeReceived !== undefined && (feeReceived ? "fee received" : "fee not received"),
       formsReceived !== undefined && (formsReceived ? "forms received" : "forms not received"),

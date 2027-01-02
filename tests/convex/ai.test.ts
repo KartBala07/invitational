@@ -23,7 +23,7 @@ beforeEach(async () => {
   });
   vi.spyOn(console, "error").mockImplementation(() => undefined);
 });
-afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); delete process.env.ANTHROPIC_API_KEY; delete process.env.AI_MODEL; });
+afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); vi.restoreAllMocks(); delete process.env.ANTHROPIC_API_KEY; delete process.env.AI_MODEL; });
 
 test.each([["nothing", {}], ["only a key", { ANTHROPIC_API_KEY: "k" }], ["only a model", { AI_MODEL: "m" }], ["blanks", { ANTHROPIC_API_KEY: " ", AI_MODEL: " " }]])(
   "is off with %s set, and calls nobody", async (_name, settings) => {
@@ -70,9 +70,12 @@ test("sends counts only: no contact, name, note, need or issue text, from a full
 });
 
 test("ranks only the fixes the app worked out, and changes nothing", async () => {
+  // Midday, so the demo day isn't squeezed against midnight. The demo has one block left to play, and ranking needs two.
+  vi.useFakeTimers({ toFake: ["Date"], now: Date.parse("2027-01-15T20:00:00Z") });
   on();
   const { as } = await staff(t, "owner");
   await as.mutation(api.invDemo.load, {});
+  await as.mutation(api.invSchedule.add, { title: "Thank the volunteers", plannedStartMin: 865, lengthMin: 30, shortestMin: 10 });
   const before = await as.query(api.invSchedule.list, { now: Date.now() });
   const n = before!.suggestions.length;
   expect(n).toBeGreaterThan(1);

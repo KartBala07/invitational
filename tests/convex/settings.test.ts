@@ -18,7 +18,7 @@ test("organizers can read and change settings; queuers and strangers can't", asy
   for (const role of ["organizer", "owner"] as const) {
     const { as } = await staff(t, role);
     await as.mutation(api.invEvent.updateSettings, { name: ` ${role}  cup `, registrationOpen: false });
-    expect(await as.query(api.invEvent.settings, {})).toMatchObject({ name: `${role} cup`, registrationOpen: false, teamCap: 36 });
+    expect(await as.query(api.invEvent.settings, {})).toMatchObject({ name: `${role} cup`, registrationOpen: false, teamCap: 12, teamsPayFee: false });
   }
 });
 
@@ -135,4 +135,25 @@ test("the day after the event, other settings can still change", async () => {
   vi.useFakeTimers({ toFake: ["Date"], now: (await event(t)).endsAt + DAY });
   await by.as.mutation(api.invEvent.updateSettings, { registrationOpen: false });
   expect((await event(t)).registrationOpen).toBe(false);
+});
+
+test("the fee shows when it's on; an event from before the setting shows it once any fee is marked, and keeps it", async () => {
+  const t = await setupWithEvent();
+  const { as } = await staff(t, "organizer");
+  const shows = async () => [(await as.query(api.invTeams.list, {})).teamsPayFee, (await as.query(api.invTeams.get, { number: 9980 }))!.teamsPayFee, (await as.query(api.invEvent.settings, {}))!.teamsPayFee];
+  const teamId = await t.run((ctx) => ctx.db.insert("invTeams", { number: 9980, name: "T", status: "accepted", requestedAt: 0, feeReceived: true, formsReceived: false, checkIn: "none" }));
+  expect(await shows()).toEqual([false, false, false]);
+  await as.mutation(api.invEvent.updateSettings, { teamsPayFee: true });
+  expect(await shows()).toEqual([true, true, true]);
+
+  const older = (feeReceived: boolean) => t.run(async (ctx) => {
+    await ctx.db.patch("invEvent", (await getEvent(ctx))!._id, { teamsPayFee: undefined });
+    await ctx.db.patch("invTeams", teamId, { feeReceived });
+  });
+  await older(false);
+  expect(await shows()).toEqual([false, false, false]);
+  await older(true);
+  expect(await shows()).toEqual([true, true, true]);
+  await as.mutation(api.invTeams.setChecklist, { teamId, feeReceived: false });
+  expect(await shows()).toEqual([true, true, true]);
 });
