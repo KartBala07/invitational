@@ -7,11 +7,12 @@ import { tvAnnouncement } from "./invAnnouncements";
 import { getEvent } from "./invEvent";
 import { getQueue, matchAt, teamNames, upcoming } from "./invQueue";
 import type { Board, BoardMatch } from "./invLib/board";
+import type { Place } from "./invLib/matches";
 import { notStarted } from "./invLib/queue";
 import { dayZero, delayMinutes } from "./invLib/schedule";
 import { offsetMinutes } from "./invLib/time";
 
-const vTeam = v.object({ n: v.number(), name: v.string() });
+const vTeam = v.object({ n: v.number(), name: v.string(), place: v.optional(v.number()) });
 const vMatch = v.object({ label: v.string(), red: v.array(vTeam), blue: v.array(vTeam) });
 
 export const board = internalQuery({
@@ -42,8 +43,8 @@ export const board = internalQuery({
     ]);
     const names = await teamNames(ctx, [onField, queuing, ...next]);
     const show = (m: Doc<"invMatches">): BoardMatch => {
-      const team = (n: number) => ({ n, name: names.get(n) ?? "" });
-      return { label: m.label, red: m.red.map(team), blue: m.blue.map(team) };
+      const side = (places: Place[]) => places.flatMap((n, i) => (n === null ? [] : [{ n, name: names.get(n) ?? "", ...(places.slice(0, i).includes(null) ? { place: i + 1 } : {}) }]));
+      return { label: m.label, red: side(m.red), blue: side(m.blue) };
     };
     return {
       build, now, utcOffsetMin: offsetMinutes(now, event.timeZone), eventName: event.name,

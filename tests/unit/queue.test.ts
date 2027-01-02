@@ -91,3 +91,15 @@ test("knows which matches were played and how far queuing has gone", () => {
   expect(usedThrough(start, [])).toBe(0);
   expect(nextAfter(day(3, [2]), 1)).toBe(3);
 });
+
+describe("matches added as the day goes", () => {
+  test("one added after the last was called queues next, and the one on the field stays", () => {
+    const q = { onField: 2, finished: false };
+    expect(callNext(q, day(3, [], [1]))).toEqual({ ok: true, after: { onField: 2, queuing: 3, finished: false } });
+    expect(after(callNext(q, day(2, [], [1])))).toEqual({ finished: true });
+  });
+  test("one added after everything was played can be called", () => {
+    expect(after(callNext({ finished: true }, day(3, [], [1, 2])))).toEqual({ queuing: 3, finished: false });
+    expect(callNext({ finished: true }, day(3, [3], [1, 2])).ok).toBe(false);
+  });
+});

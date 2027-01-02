@@ -144,7 +144,7 @@ function BlockForm({ block, onClose }: { block?: Block; onClose: () => void }) {
   };
   return (
     <form className="max-w-md pt-3" onSubmit={(e) => void save(e)}>
-      <Field label="Name" value={title} onChange={(e) => set({ title: e.target.value })} maxLength={80} required autoFocus />
+      <Field label="Name" value={title} onChange={(e) => set({ title: e.target.value })} maxLength={80} required autoFocus hint="Anyone can read this on the event page." />
       <Field label="Planned start" type="time" value={startsAt} onChange={(e) => set({ startsAt: e.target.value })} required hint="Blocks are listed in time order." />
       <Field label="Length in minutes" type="number" inputMode="numeric" min={1} max={720} value={length} onChange={(e) => set({ length: e.target.value })} required />
       <Field label="Shortest length in minutes (optional)" type="number" inputMode="numeric" min={1} max={720} value={shortest} onChange={(e) => set({ shortest: e.target.value })} hint="How short it could be if the day runs late. Leave empty if it can't be shorter." />

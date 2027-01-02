@@ -3,11 +3,13 @@ import { v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
 import { mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
 import { requireOrganizer, requireQueuer, type Staff } from "./access";
-import { getEvent } from "./invEvent";
+import { getEvent, showsFee } from "./invEvent";
+import { matchesPlayed } from "./invReady";
 import { cleanContact, mergeContact, readContact, replaceMainContact, saveContact, teamContacts, type Contact } from "./invLib/contacts";
 import { TEAM_COLUMNS, readTeamRows, toCsv, type Problem, type TeamRow } from "./invLib/csv";
 import { fail } from "./invLib/errors";
 import { logHistory } from "./invLib/history";
+import { teamsIn } from "./invLib/matches";
 import { cleanLine, cleanTeamNumber, cleanText, cleanWhole, type Checked } from "./invLib/validate";
 import { vTeamStatus } from "./schema";
 
@@ -62,10 +64,11 @@ async function matchesToPlay(ctx: Ctx): Promise<Map<number, string[]>> {
   const found = new Map<number, string[]>();
   if (queue?.finished) return found;
   const from = queue?.onField || queue?.queuing || 1;
+  const played = (order: number) => (queue?.played ? queue.played.includes(order) : order < from); // an old queue has no list
   for (const m of await ctx.db.query("invMatches").withIndex("by_order").take(MAX_MATCHES)) {
     // A skipped match can still be brought back.
-    if (m.order < from && !m.skipped) continue;
-    for (const n of [...m.red, ...m.blue]) found.set(n, [...(found.get(n) ?? []), m.label]);
+    if (played(m.order) && !m.skipped) continue;
+    for (const n of teamsIn(m)) found.set(n, [...(found.get(n) ?? []), m.label]);
   }
   return found;
 }
@@ -79,21 +82,23 @@ const vCheckIn = v.union(v.literal("none"), v.literal("phone"), v.literal("confi
 export const list = query({
   args: {},
   returns: v.object({
-    teamCap: v.number(), more: v.boolean(),
+    teamCap: v.number(), more: v.boolean(), /** Show the fee. */ teamsPayFee: v.boolean(),
     teams: v.array(v.object({
       id: v.id("invTeams"), number: v.number(), name: v.string(), status: vTeamStatus, headcount: v.union(v.number(), v.null()),
-      pit: v.union(v.string(), v.null()), feeReceived: v.boolean(), formsReceived: v.boolean(), checkIn: vCheckIn,
+      pit: v.union(v.string(), v.null()), feeReceived: v.boolean(), formsReceived: v.boolean(), checkIn: vCheckIn, checkedOut: v.boolean(), played: v.number(),
     })),
   }),
   handler: async (ctx) => {
     await requireOrganizer(ctx);
     const groups = await Promise.all(STATUSES.map((s) => byStatus(ctx, s, PER_STATUS + 1)));
+    const played = await matchesPlayed(ctx);
+    const event = await getEvent(ctx);
     return {
-      teamCap: (await getEvent(ctx))?.teamCap ?? 0,
+      teamCap: event?.teamCap ?? 0, teamsPayFee: await showsFee(ctx, event),
       more: groups.some((g) => g.length > PER_STATUS),
       teams: groups.flatMap((g) => g.slice(0, PER_STATUS)).map((t) => ({
         id: t._id, number: t.number, name: t.name, status: t.status, headcount: t.headcount ?? null, pit: t.pit ?? null,
-        feeReceived: t.feeReceived, formsReceived: t.formsReceived, checkIn: t.checkIn,
+        feeReceived: t.feeReceived, formsReceived: t.formsReceived, checkIn: t.checkIn, checkedOut: t.checkedOutAt !== undefined, played: played.get(t.number) ?? 0,
       })).sort(byTeamNumber),
     };
   },
@@ -103,12 +108,13 @@ export const list = query({
 export const staffList = query({
   args: {},
   returns: v.array(v.object({
-    number: v.number(), name: v.string(), headcount: v.union(v.number(), v.null()), pit: v.union(v.string(), v.null()), checkIn: vCheckIn,
+    number: v.number(), name: v.string(), headcount: v.union(v.number(), v.null()), pit: v.union(v.string(), v.null()), checkIn: vCheckIn, checkedOut: v.boolean(), played: v.number(),
   })),
   handler: async (ctx) => {
     await requireQueuer(ctx);
+    const played = await matchesPlayed(ctx);
     return (await byStatus(ctx, "accepted")).map((t) => ({
-      number: t.number, name: t.name, headcount: t.headcount ?? null, pit: t.pit ?? null, checkIn: t.checkIn,
+      number: t.number, name: t.name, headcount: t.headcount ?? null, pit: t.pit ?? null, checkIn: t.checkIn, checkedOut: t.checkedOutAt !== undefined, played: played.get(t.number) ?? 0,
     })).sort(byTeamNumber);
   },
 });
@@ -121,7 +127,7 @@ export const get = query({
   returns: v.union(v.null(), v.object({
     id: v.id("invTeams"), number: v.number(), name: v.string(), status: vTeamStatus, requestedAt: v.number(),
     headcount: v.union(v.number(), v.null()), needs: v.string(), notes: v.string(), pit: v.string(),
-    feeReceived: v.boolean(), formsReceived: v.boolean(), checkIn: vCheckIn, checkedInAt: v.union(v.number(), v.null()),
+    feeReceived: v.boolean(), formsReceived: v.boolean(), checkIn: vCheckIn, checkedInAt: v.union(v.number(), v.null()), checkedOut: v.boolean(), teamsPayFee: v.boolean(),
     contacts: v.array(v.object({
       id: v.id("invContacts"), name: vMaybe, email: vMaybe, phone: vMaybe, readable: v.boolean(), fromCheckIn: v.boolean(),
     })),
@@ -140,7 +146,7 @@ export const get = query({
     return {
       id: t._id, number: t.number, name: t.name, status: t.status, requestedAt: t.requestedAt,
       headcount: t.headcount ?? null, needs: t.needs ?? "", notes: t.notes ?? "", pit: t.pit ?? "",
-      feeReceived: t.feeReceived, formsReceived: t.formsReceived, checkIn: t.checkIn, checkedInAt: t.checkedInAt ?? null, contacts,
+      feeReceived: t.feeReceived, formsReceived: t.formsReceived, checkIn: t.checkIn, checkedInAt: t.checkedInAt ?? null, checkedOut: t.checkedOutAt !== undefined, teamsPayFee: await showsFee(ctx, await getEvent(ctx)), contacts,
     };
   },
 });
@@ -209,6 +215,9 @@ export const setChecklist = mutation({
       ...(formsReceived === undefined ? {} : { formsReceived }),
       ...(cleanPit === undefined ? {} : { pit: cleanPit || undefined }),
     });
+    // On an older event the fee shows because one is marked. Keep it showing after the last mark is taken back.
+    const event = await getEvent(ctx);
+    if (feeReceived !== undefined && event && event.teamsPayFee === undefined) await ctx.db.patch("invEvent", event._id, { teamsPayFee: true });
     const what = [
       feeReceived !== undefined && (feeReceived ? "fee received" : "fee not received"),
       formsReceived !== undefined && (formsReceived ? "forms received" : "forms not received"),
@@ -235,7 +244,7 @@ export const setStatus = mutation({
       const matches = (await matchesToPlay(ctx)).get(team.number);
       if (matches) return { status: "inMatches" as const, matches };
     }
-    await ctx.db.patch("invTeams", teamId, { status });
+    await ctx.db.patch("invTeams", teamId, { status, readyAt: undefined });
     await logHistory(ctx, me, `Changed status from ${STATUS_WORD[team.status]} to ${STATUS_WORD[status]}`, `Team ${team.number}`);
     return { status: "done" as const };
   },
@@ -402,6 +411,7 @@ async function applyRow(ctx: MutationCtx, me: Staff, p: Planned): Promise<void> 
   if (teamId) {
     const given = { name, status, headcount, needs, notes, pit, feeReceived, formsReceived };
     await ctx.db.patch("invTeams", teamId, Object.fromEntries(Object.entries(given).filter(([, value]) => value !== undefined)));
+    if (status !== undefined && status !== "accepted") await ctx.db.patch("invTeams", teamId, { readyAt: undefined });
   } else {
     teamId = await ctx.db.insert("invTeams", {
       number: p.number, name: p.name, status: status ?? "requested", requestedAt: Date.now(), headcount, needs, notes, pit,

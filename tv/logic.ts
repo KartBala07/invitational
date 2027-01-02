@@ -34,7 +34,9 @@ function toTeams(value: unknown): BoardTeam[] | null {
   for (const item of value as unknown[]) {
     const team = item as Json | null;
     if (!team || !isNumber(team.n) || typeof team.name !== "string") return null;
-    teams.push({ n: team.n, name: team.name });
+    const clean: BoardTeam = { n: team.n, name: team.name };
+    if (team.place === 1 || team.place === 2 || team.place === 3) clean.place = team.place;
+    teams.push(clean);
   }
   return teams;
 }
@@ -114,12 +116,22 @@ export function shouldReload(o: { first: string | null; build: string; alreadyTr
 
 // ---- Words ----
 
+/** Where to sign in, as people type it. The demo lives in a folder of its site, so the folder is part of the address. */
+export const siteAddress = (host: string, page: string) => host + page.replace(/\/(?:tv(?:\.html)?\/?)?$/i, "");
+
 /** "25" becomes "Match 25". A label that already has words stays as it is. */
 export const matchTitle = (label: string) => (/^\s*\d/.test(label) ? "Match " + label.trim() : label.trim());
 
 export function delayText(delayMin: number): string {
   const late = Math.round(delayMin);
   return late > 0 ? late + " min behind" : "On time";
+}
+
+/** The team in each of the three places, or null where the place is empty. */
+export function byPlace(teams: BoardTeam[]): (BoardTeam | null)[] {
+  const places: (BoardTeam | null)[] = [null, null, null];
+  teams.forEach((team, i) => { places[(team.place || i + 1) - 1] = team; });
+  return places.slice(0, 3);
 }
 
 // ---- The bottom line ----

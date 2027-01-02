@@ -1,11 +1,15 @@
 import { useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
+import { PLACES, placesOf, sidesOf, type MatchTeams } from "../../../../convex/invLib/matches";
 import { Field, Notice } from "../shared/ui";
 import { useAct } from "../shared/useAct";
 
-export type MatchValues = { label: string; red: number[]; blue: number[] };
+export type MatchValues = MatchTeams;
 /** What someone typed. Null is a place they left alone. */
-export type MatchChanges = { label?: string; teams?: (number | null)[] };
+export type MatchChanges = { label?: string; teams?: (number | null | "empty")[] };
+
+/** A team number, null for an empty place, or undefined if it's neither. */
+const read = (typed: string) => (/^[-–—]?$/.test(typed.trim()) ? null : /^\d{1,5}$/.test(typed.trim()) ? Number(typed) : undefined);
 
 /** Fields for one match, to add or change it. */
 export function MatchForm({ start, action, children, onSave, onClose }: {
@@ -15,21 +19,19 @@ export function MatchForm({ start, action, children, onSave, onClose }: {
   const [typedLabel, setLabel] = useState<string>();
   const [typed, setTyped] = useState<(string | null)[]>(() => Array<string | null>(6).fill(null));
   const label = typedLabel ?? start?.label ?? "";
-  const saved = start ? [...start.red, ...start.blue].map(String) : [];
+  const saved = start ? placesOf(start).map((n) => String(n ?? "")) : [];
   const teams = typed.map((t, i) => t ?? saved[i] ?? "");
   const { act, busy, error, setError } = useAct();
 
   async function submit() {
-    if (!teams.every((t) => /^\d{1,5}$/.test(t.trim()))) {
-      setError("Fill in six team numbers: three red and three blue.");
-      return;
-    }
-    const all = teams.map(Number);
+    const all = teams.map(read);
+    if (!all.every((n) => n !== undefined)) return setError("Use team numbers only. Leave a place blank if it's empty.");
+    if (all.every((n) => n === null)) return setError("Fill in at least one team.");
     const changes: MatchChanges = {
       ...(typedLabel === undefined ? {} : { label: typedLabel }),
-      ...(typed.some((t) => t !== null) ? { teams: typed.map((t) => (t === null ? null : Number(t))) } : {}),
+      ...(typed.some((t) => t !== null) ? { teams: typed.map((t, i) => (t === null ? null : all[i] ?? "empty")) } : {}),
     };
-    const done = await act(async () => { await onSave({ label, red: all.slice(0, 3), blue: all.slice(3) }, changes); return true; });
+    const done = await act(async () => { await onSave({ label, ...sidesOf(all) }, changes); return true; });
     if (done) onClose();
   }
 
@@ -39,11 +41,12 @@ export function MatchForm({ start, action, children, onSave, onClose }: {
       <div className="grid grid-cols-3 gap-x-3 sm:grid-cols-6">
         {teams.map((team, i) => (
           <Field
-            key={i} label={`${i < 3 ? "Red" : "Blue"} ${(i % 3) + 1}`} inputMode="numeric" maxLength={5} required value={team}
+            key={i} label={PLACES[i]!} inputMode="numeric" maxLength={5} value={team}
             onChange={(e) => setTyped(typed.map((t, j) => (j === i ? e.target.value : t)))}
           />
         ))}
       </div>
+      <p className="-mt-2 mb-4 text-sm text-muted-foreground">Leave a place blank if no team plays there.</p>
       {children}
       <Notice>{error}</Notice>
       <div className="flex flex-wrap gap-2">

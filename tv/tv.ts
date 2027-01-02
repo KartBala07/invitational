@@ -1,5 +1,6 @@
 /** Connects the TV page to the browser. */
 import { startApp, type Env } from "./app";
+import { siteAddress } from "./logic";
 import { createRenderer } from "./render";
 
 type WakeLock = { request(type: "screen"): Promise<unknown> };
@@ -52,7 +53,7 @@ const env: Env = {
   files: [].slice.call(document.querySelectorAll("script[src], link[rel=stylesheet]"))
     .map((el: Element) => el.getAttribute("src") || el.getAttribute("href") || ""),
   go: (path) => location.replace(path),
-  show: createRenderer(document, location.host),
+  show: createRenderer(document, siteAddress(location.host, location.pathname)),
 };
 
 /** Ask the TV not to go to sleep. Browsers drop this whenever the page is hidden. */

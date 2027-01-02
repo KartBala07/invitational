@@ -3,13 +3,15 @@ import type { FunctionReturnType } from "convex/server";
 import { ChevronRightIcon, SmartphoneIcon } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import { api } from "../../../../convex/_generated/api";
 import { matchName } from "../../../../convex/invLib/matches";
 import { CircuitChip } from "../shared/Circuit";
 import { clock, longDate } from "../shared/time";
-import { Empty, Loading, Notice, Page, Row, Rows, Section, Status } from "../shared/ui";
-import { useAct } from "../shared/useAct";
+import { Empty, Loading, Page, Row, Rows, Section, Status } from "../shared/ui";
+import { isOrganizer, useMe } from "../shared/useMe";
+import { CheckInButton } from "../teams/CheckInButton";
+import { overLimit } from "../teams/words";
 import { useLast, useMinute } from "./parts";
 
 const SHOWN = 5;
@@ -69,7 +71,7 @@ function RightNow({ today, queue, now }: { today: Today; queue: Queue; now: numb
   const { running, next, timeZone } = today;
   const { queuing } = queue;
   const gone = running ? Math.min(100, Math.max(0, Math.round(((now - running.start) / (running.end - running.start)) * 100))) : 0;
-  const here = queuing ? [...queuing.red, ...queuing.blue].map((t) => t.here) : [];
+  const here = queuing ? [...queuing.red, ...queuing.blue].map((t) => t && t.here) : [];
   return (
     <section aria-label="Right now" className="panel mb-8 flex flex-wrap items-center gap-x-10 gap-y-6 p-5">
       <div className="min-w-0 flex-1 basis-72">
@@ -90,7 +92,7 @@ function RightNow({ today, queue, now }: { today: Today; queue: Queue; now: numb
         <div>
           <p className="text-sm text-muted-foreground">{queuing ? "Queuing" : "Queue"}</p>
           <p className="text-xl font-semibold">{queuing ? matchName(queuing.label) : queue.finished ? "All matches called" : "Nothing queuing"}</p>
-          {queuing && <p className="text-sm">{here.filter(Boolean).length} of {here.length} here</p>}
+          {queuing && <p className="text-sm">{here.filter(Boolean).length} of {here.filter((h) => h !== null).length} here</p>}
           <Link to="/app/queue" className={buttonVariants({ className: "mt-2" })}>Open queue</Link>
         </div>
       </div>
@@ -101,12 +103,12 @@ function RightNow({ today, queue, now }: { today: Today; queue: Queue; now: numb
 /** Teams that used the visitors' website, waiting for someone here to say they really came. */
 function Arrivals({ rows, timeZone }: { rows: FunctionReturnType<typeof api.invCheckIn.waiting>; timeZone: string }) {
   const confirm = useMutation(api.invCheckIn.confirm);
-  const { act, busy, error } = useAct();
+  const event = useQuery(api.invEvent.publicInfo, {});
+  const organizer = isOrganizer(useMe());
   const [done, setDone] = useState<string | null>(null);
   if (rows.length === 0 && !done) return null;
   return (
     <Section title="Checked in from the QR code" actions={<span className="text-sm text-muted-foreground">{rows.length > 0 && `${rows.length} to confirm`}</span>}>
-      <Notice>{error}</Notice>
       <Rows>
         {rows.slice(0, SHOWN).map((row) => (
           <Row key={row.id}>
@@ -114,13 +116,14 @@ function Arrivals({ rows, timeZone }: { rows: FunctionReturnType<typeof api.invC
             <div className="min-w-0 flex-1 basis-40">
               <p className="font-medium">{row.teamNumber} {row.teamName}</p>
               <p className="text-sm text-muted-foreground">{row.headcount} {row.headcount === 1 ? "person" : "people"}, sent {clock(row.submittedAt, timeZone)}{row.needs && `. Needs: ${row.needs}`}</p>
+              {organizer && overLimit(row.headcount, event?.mostPeople) && <p className="text-sm"><Status attention>{overLimit(row.headcount, event?.mostPeople)}</Status></p>}
             </div>
-            <Button
-              variant="outline" disabled={busy} aria-label={`Confirm team ${row.teamNumber} is here`}
-              onClick={() => void act(async () => { await confirm({ checkInId: row.id }); setDone(`Team ${row.teamNumber} is confirmed here.`); })}
+            <CheckInButton
+              variant="outline" label={`Confirm team ${row.teamNumber} is here`} number={row.teamNumber} pit={row.pit}
+              send={(pit) => confirm({ checkInId: row.id, ...pit })} onDone={() => setDone(`Team ${row.teamNumber} is confirmed here.`)}
             >
               Confirm
-            </Button>
+            </CheckInButton>
           </Row>
         ))}
       </Rows>

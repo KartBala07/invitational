@@ -27,3 +27,12 @@
 - Chose: a second website for visitors on the same server (not a second project), because their answers then reach the team at once and there is one set of security checks. It is its own build, so it can move to its own address later.
 - Chose: a small theme file loaded before the page (not an inline script), because the content policy allows no inline scripts.
 - Chose: the name Home for the page at `/app/today` (not a new address), because saved links keep working.
+- Chose: `null` for an empty place in a match (not 0 or a shorter list), because a place keeps its position on the TV and no real team can be mistaken for it.
+- Chose: only teams on the ready list can go in a match made from it (not any team), because a team that isn't ready leaves a gap. Organizers can still type any match on the Matches page.
+- Chose: a match replayed after Undo or a jump counts once as played (not each time), because the count decides whose turn it is.
+- Chose: a taken pit asks first (not a refusal), because teams do share. Pits are compared without upper or lower case, and a team that left doesn't hold one.
+- Chose: warnings about big teams go to organizers only (not volunteers), because organizers talk to the team.
+- Chose: events made before this version keep showing the fee if any team's fee was marked (not off at once), so nothing entered disappears.
+- Chose: visitors see the schedule before the day, and matches and lateness only on the day (not always), and team numbers without names, because that is all a visiting team needs.
+- Chose: a match typed in one line with an empty place uses a dash or an empty column (not fewer numbers), because the app can't tell which place was meant.
+- Chose: a cancelled team stays in the demo as Withdrawn (not a new status), because it works the same way.

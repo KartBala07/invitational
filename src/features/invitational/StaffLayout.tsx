@@ -21,11 +21,13 @@ export function StaffLayout() {
   const me = useMe();
   const ai = useQuery(api.invAi.available, me && isOrganizer(me) ? {} : "skip");
   const { signOut } = useAuthActions();
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const [open, setOpen] = useState(false);
+  const [leaving, setLeaving] = useState(false);
   // Any move to another page closes the menu, the browser's Back button included.
   const [shownOn, setShownOn] = useState(pathname);
   if (shownOn !== pathname) { setShownOn(pathname); setOpen(false); }
+  const leave = async () => { setLeaving(true); try { await signOut(); } catch (e) { setLeaving(false); throw e; } };
   const menuButton = useRef<HTMLButtonElement>(null);
   const themes = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -38,7 +40,8 @@ export function StaffLayout() {
     return () => { window.removeEventListener("keydown", close); document.removeEventListener("click", tapped); };
   }, [open]);
   if (me === undefined) return <Waiting />;
-  if (me === null) return <Navigate to="/signin" state={{ from: "app" }} replace />;
+  // Sign-in brings them back to this page, unless they signed out on purpose.
+  if (me === null) return <Navigate to="/signin" state={{ from: "app", ...(leaving ? {} : { to: pathname + search }) }} replace />;
   const more = [...MORE, ...(isOrganizer(me) ? ORGANIZER : []), ...(ai ? [["ai", "AI help"] as const] : [])];
   const link = ({ isActive }: { isActive: boolean }) =>
     cn("flex min-h-11 items-center rounded-md px-3 text-sm font-medium whitespace-nowrap transition-colors",
@@ -63,12 +66,12 @@ export function StaffLayout() {
               {MAIN.map(([to, label]) => <NavLink key={to} to={`/app/${to}`} className={(s) => cn(link(s), "md:hidden")}>{label}</NavLink>)}
               {more.map(([to, label]) => <NavLink key={to} to={`/app/${to}`} className={link}>{label}</NavLink>)}
               <div ref={themes} className="my-2"><ThemeSwitch /></div>
-              <Button variant="ghost" className="justify-start px-3 text-muted-foreground" onClick={() => void signOut()}>Sign out</Button>
+              <Button variant="ghost" className="justify-start px-3 text-muted-foreground" onClick={() => void leave()}>Sign out</Button>
             </nav>
           )}
         </div>
       </header>
-      <main id="main" tabIndex={-1} className="flex-1 outline-none"><HeaderTitle value={{ title: here }}><PageProblem><Suspense fallback={<Waiting />}><Outlet /></Suspense></PageProblem></HeaderTitle></main>
+      <main id="main" tabIndex={-1} className="flex-1 outline-none"><HeaderTitle value={{ title: here }}><PageProblem><Suspense fallback={<Waiting />}><Outlet context={leave} /></Suspense></PageProblem></HeaderTitle></main>
     </div>
   );
 }

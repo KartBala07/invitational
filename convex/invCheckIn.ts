@@ -1,5 +1,5 @@
 /** Self check-in by QR code, and the staff side of it. */
-import { v } from "convex/values";
+import { v, type Infer } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
 import { mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
 import { requireOrganizer, requireQueuer, type Staff } from "./access";
@@ -10,13 +10,15 @@ import { encryptionReady } from "./invLib/fieldCrypto";
 import { logHistory } from "./invLib/history";
 import { limits } from "./invLib/limits";
 import { hashToken, looksLikeToken, newToken } from "./invLib/tokens";
-import { cleanTeamNumber, cleanText } from "./invLib/validate";
+import { cleanLine, cleanTeamNumber, cleanText } from "./invLib/validate";
+import { teamsIn } from "./invLib/matches";
+import { allMatches, getQueue } from "./invQueue";
 import { cleanHeadcount, teamByNumber } from "./invTeams";
 import { vTeamStatus } from "./schema";
 
 const LIST_LIMIT = 200;
-const BAD_CODE = "This check-in code has stopped working. Please go to the pit desk.";
-const BUSY = "Lots of teams are checking in right now. Wait a minute and try again, or go to the pit desk.";
+const BAD_CODE = "This check-in code has stopped working. Please go to Event Admin.";
+const BUSY = "Lots of teams are checking in right now. Wait a minute and try again, or go to Event Admin.";
 
 // ---------- The code ----------
 
@@ -127,7 +129,7 @@ export const submit = mutation({
 
     const sent = await ctx.db.query("invCheckIns").withIndex("by_submitKey", (q) => q.eq("submitKey", args.submitKey)).first();
     if (sent) return done;
-    if (!encryptionReady()) return error("Check-in by phone isn't ready yet. Please go to the pit desk.");
+    if (!encryptionReady()) return error("Check-in by phone isn't ready yet. Please go to Event Admin.");
 
     const teamNumber = number.value;
     const allowed =
@@ -159,6 +161,8 @@ export const submit = mutation({
 const vListed = v.object({
   id: v.id("invCheckIns"), teamNumber: v.number(), teamName: v.union(v.string(), v.null()),
   teamStatus: v.union(vTeamStatus, v.null()), headcount: v.number(), needs: v.union(v.string(), v.null()), submittedAt: v.number(),
+  /** The pit the team already has. */
+  pit: v.union(v.string(), v.null()),
 });
 
 async function listByStatus(ctx: QueryCtx, status: "waiting" | "needsLook") {
@@ -167,7 +171,7 @@ async function listByStatus(ctx: QueryCtx, status: "waiting" | "needsLook") {
     const team = await teamByNumber(ctx, r.teamNumber);
     return {
       id: r._id, teamNumber: r.teamNumber, teamName: team?.name ?? null, teamStatus: team?.status ?? null,
-      headcount: r.headcount, needs: r.needs ?? null, submittedAt: r.submittedAt,
+      headcount: r.headcount, needs: r.needs ?? null, submittedAt: r.submittedAt, pit: team?.status === "accepted" ? team.pit ?? null : null,
     };
   }));
 }
@@ -204,12 +208,35 @@ async function getCheckIn(ctx: MutationCtx, id: Id<"invCheckIns">) {
   return row;
 }
 
-async function confirmRow(ctx: MutationCtx, me: Staff, row: Doc<"invCheckIns">): Promise<void> {
+/** Pits are first come, first served, so the pit can be chosen while checking in. */
+const pitArgs = { pit: v.optional(v.string()), evenIfPitTaken: v.optional(v.boolean()) };
+/** Null when it's done. Otherwise nothing was saved: send `evenIfPitTaken` to go ahead. */
+const vConfirmed = v.union(v.null(), v.object({ pitTaken: v.object({ pit: v.string(), by: v.array(v.number()) }) }));
+type PitTaken = Extract<Infer<typeof vConfirmed>, object>;
+
+/** What to save for the pit, or who has it. A blank box leaves the team's pit as it is. */
+async function choosePit(ctx: MutationCtx, team: Doc<"invTeams">, args: { pit?: string; evenIfPitTaken?: boolean }): Promise<{ pit?: string } | PitTaken> {
+  const clean = cleanLine(args.pit ?? "", "Pit", 20, 0);
+  if (!clean.ok) fail("INVALID", clean.message);
+  const pit = clean.value;
+  if (pit === "" || pit === team.pit) return {};
+  if (args.evenIfPitTaken) return { pit };
+  const accepted = await ctx.db.query("invTeams").withIndex("by_status", (q) => q.eq("status", "accepted")).take(500);
+  const by = accepted.filter((t) => t._id !== team._id && t.checkedOutAt === undefined && t.pit?.toLowerCase() === pit.toLowerCase()).map((t) => t.number);
+  return by.length > 0 ? { pitTaken: { pit, by } } : { pit };
+}
+const withPit = (action: string, pit?: string) => (pit === undefined ? action : `${action}, pit ${pit}`);
+
+async function teamOf(ctx: MutationCtx, row: Doc<"invCheckIns">): Promise<Doc<"invTeams">> {
   const team = row.teamId && (await ctx.db.get("invTeams", row.teamId));
   if (!team) fail("NOT_FOUND", "That team isn't on the list any more.");
+  return team;
+}
+
+async function confirmRow(ctx: MutationCtx, me: Staff, row: Doc<"invCheckIns">, team: Doc<"invTeams">, chosen: { pit?: string }): Promise<void> {
   if (team.status !== "accepted") fail("NOT_READY", `Team ${team.number} isn't accepted. An organizer can change that on the team's page.`);
   await ctx.db.patch("invTeams", team._id, {
-    checkIn: "confirmed", checkedInAt: Date.now(), headcount: row.headcount,
+    checkIn: "confirmed", checkedInAt: Date.now(), headcount: row.headcount, ...chosen,
     // Leaving the box empty on a phone doesn't cancel a need the team told us about earlier.
     ...(row.needs ? { needs: row.needs } : {}),
   });
@@ -218,42 +245,59 @@ async function confirmRow(ctx: MutationCtx, me: Staff, row: Doc<"invCheckIns">):
     await ctx.db.patch("invContacts", row.contactId, { teamId: team._id });
   }
   await ctx.db.patch("invCheckIns", row._id, { status: "confirmed", handledBy: me._id });
-  await logHistory(ctx, me, "Confirmed check-in", `Team ${team.number}`);
+  await logHistory(ctx, me, withPit("Confirmed check-in", chosen.pit), `Team ${team.number}`);
 }
 
 /** One tap when staff meet the team. Two staff tapping together is fine. */
 export const confirm = mutation({
-  args: { checkInId: v.id("invCheckIns") },
-  returns: v.null(),
-  handler: async (ctx, { checkInId }) => {
+  args: { checkInId: v.id("invCheckIns"), ...pitArgs },
+  returns: vConfirmed,
+  handler: async (ctx, { checkInId, ...args }) => {
     const me = await requireQueuer(ctx);
     const row = await getCheckIn(ctx, checkInId);
-    if (row.status === "confirmed") return null;
-    if (row.status !== "waiting") fail("CONFLICT", "Someone already dealt with that check-in.");
-    await confirmRow(ctx, me, row);
+    if (row.status === "confirmed" && !args.pit?.trim()) return null;
+    if (row.status !== "waiting" && row.status !== "confirmed") fail("CONFLICT", "Someone already dealt with that check-in.");
+    const team = await teamOf(ctx, row);
+    const chosen = await choosePit(ctx, team, args);
+    if ("pitTaken" in chosen) return chosen;
+    if (row.status === "confirmed") await savePit(ctx, me, team, chosen);
+    else await confirmRow(ctx, me, row, team, chosen);
     return null;
   },
 });
 
+/** Someone else checked the team in a moment ago. The pit typed here still counts. */
+async function savePit(ctx: MutationCtx, me: Staff, team: Doc<"invTeams">, chosen: { pit?: string }): Promise<void> {
+  if (chosen.pit === undefined) return;
+  await ctx.db.patch("invTeams", team._id, chosen);
+  await logHistory(ctx, me, `Checklist: pit ${chosen.pit}`, `Team ${team.number}`);
+}
+
 const openForTeam = async (ctx: MutationCtx, team: Doc<"invTeams">) =>
   (await byNumber(ctx, team.number)).filter((r) => r.teamId === team._id && r.status === "waiting");
 
-/** For a team that comes to the desk without using the QR code. */
+/** For a team that comes to Event Admin without using the QR code. */
 export const checkInAtDesk = mutation({
-  args: { teamNumber: v.number() },
-  returns: v.null(),
-  handler: async (ctx, { teamNumber }) => {
+  args: { teamNumber: v.number(), ...pitArgs },
+  returns: vConfirmed,
+  handler: async (ctx, { teamNumber, ...args }) => {
     const me = await requireQueuer(ctx);
     const team = await teamByNumber(ctx, teamNumber);
     if (!team) fail("NOT_FOUND", "That team isn't on the list.");
     if (team.status !== "accepted") fail("NOT_READY", `Team ${team.number} isn't accepted. An organizer can change that on the team's page.`);
-    if (team.checkIn === "confirmed") return null;
+    if (team.checkIn === "confirmed" && !args.pit?.trim()) return null;
+    const chosen = await choosePit(ctx, team, args);
+    if ("pitTaken" in chosen) return chosen;
+    if (team.checkIn === "confirmed") {
+      await savePit(ctx, me, team, chosen);
+      return null;
+    }
     const [fromPhone] = await openForTeam(ctx, team);
     if (fromPhone) {
-      await confirmRow(ctx, me, fromPhone);
+      await confirmRow(ctx, me, fromPhone, team, chosen);
     } else {
-      await ctx.db.patch("invTeams", team._id, { checkIn: "confirmed", checkedInAt: Date.now() });
-      await logHistory(ctx, me, "Checked in at the desk", `Team ${team.number}`);
+      await ctx.db.patch("invTeams", team._id, { checkIn: "confirmed", checkedInAt: Date.now(), ...chosen });
+      await logHistory(ctx, me, withPit("Checked in by staff", chosen.pit), `Team ${team.number}`);
     }
     return null;
   },
@@ -313,8 +357,42 @@ export const undoCheckIn = mutation({
     if (!team) fail("NOT_FOUND", "That team isn't on the list.");
     if (team.checkIn === "none") return null;
     for (const row of await openForTeam(ctx, team)) await dismissRow(ctx, me, row);
-    await ctx.db.patch("invTeams", team._id, { checkIn: "none", checkedInAt: undefined });
+    await ctx.db.patch("invTeams", team._id, { checkIn: "none", checkedInAt: undefined, readyAt: undefined, checkedOutAt: undefined });
     await logHistory(ctx, me, "Undid check-in", `Team ${team.number}`);
+    return null;
+  },
+});
+
+/** A team tells Event Admin it's leaving. Answers with the matches it's still in, so someone can change them. */
+export const checkOut = mutation({
+  args: { teamNumber: v.number() },
+  returns: v.object({ stillIn: v.array(v.string()) }),
+  handler: async (ctx, { teamNumber }) => {
+    const me = await requireQueuer(ctx);
+    const team = await teamByNumber(ctx, teamNumber);
+    if (!team) fail("NOT_FOUND", "That team isn't on the list.");
+    if (team.checkIn !== "confirmed") fail("NOT_READY", `Team ${teamNumber} isn't checked in, so it can't check out.`);
+    if (team.checkedOutAt === undefined) {
+      await ctx.db.patch("invTeams", team._id, { checkedOutAt: Date.now(), readyAt: undefined });
+      await logHistory(ctx, me, "Checked out", `Team ${teamNumber}`);
+    }
+    const queue = await getQueue(ctx);
+    const stillIn = (await allMatches(ctx)).filter((m) =>
+      !m.skipped && m.order !== queue.onField && !queue.played.includes(m.order) && teamsIn(m).includes(teamNumber));
+    return { stillIn: stillIn.map((m) => m.label) };
+  },
+});
+
+export const undoCheckOut = mutation({
+  args: { teamNumber: v.number() },
+  returns: v.null(),
+  handler: async (ctx, { teamNumber }) => {
+    const me = await requireQueuer(ctx);
+    const team = await teamByNumber(ctx, teamNumber);
+    if (!team) fail("NOT_FOUND", "That team isn't on the list.");
+    if (team.checkedOutAt === undefined) return null;
+    await ctx.db.patch("invTeams", team._id, { checkedOutAt: undefined });
+    await logHistory(ctx, me, "Undid check-out", `Team ${teamNumber}`);
     return null;
   },
 });

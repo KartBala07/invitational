@@ -5,8 +5,8 @@ export const vRole = v.union(v.literal("owner"), v.literal("organizer"), v.liter
 export const vTeamStatus = v.union(
   v.literal("requested"), v.literal("accepted"), v.literal("waitlisted"), v.literal("withdrawn"),
 );
-/** Three team numbers per alliance. Length is enforced in invLib/matches.ts. */
-const vAlliance = v.array(v.number());
+/** Three places per alliance, in order. Null is an empty place. invLib/matches.ts checks them. */
+const vAlliance = v.array(v.union(v.number(), v.null()));
 
 export default defineSchema({
   /** One row. Settings for the event. */
@@ -17,6 +17,12 @@ export default defineSchema({
     date: v.string(), // YYYY-MM-DD, local to timeZone
     timeZone: v.string(),
     teamCap: v.number(),
+    /** Most people a team should bring. Missing means no limit. Going over only warns. */
+    mostPeople: v.optional(v.number()),
+    /** Plain text for visitors on the event page. */
+    beforeYouCome: v.optional(v.string()),
+    /** Show "Fee received". Missing on older events: then it shows if any team's fee is marked. */
+    teamsPayFee: v.optional(v.boolean()),
     arrivalInfo: v.string(), // "Where to go" text shown after check-in
     registrationOpen: v.boolean(),
     startsAt: v.number(), // local midnight at the start of the day
@@ -67,6 +73,10 @@ export default defineSchema({
     /** none: not here. phone: the team says it is here. confirmed: staff met them. */
     checkIn: v.union(v.literal("none"), v.literal("phone"), v.literal("confirmed")),
     checkedInAt: v.optional(v.number()),
+    /** Left for the day. Missing for a team that is still here or never came. */
+    checkedOutAt: v.optional(v.number()),
+    /** On the ready list since then. Only counts while the team is accepted and here. */
+    readyAt: v.optional(v.number()),
   })
     .index("by_number", ["number"])
     .index("by_status", ["status"]),

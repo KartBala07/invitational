@@ -29,19 +29,19 @@ export default function CheckInPage() {
       <Page title="You're checked in">
         <span aria-hidden="true" className="mb-5 grid size-20 animate-in place-items-center rounded-3xl bg-lime text-black shadow-[0_18px_30px_-16px_rgb(20_110_12/0.8)] duration-500 zoom-in-50"><CheckIcon className="size-11" /></span>
         <p className="text-lg whitespace-pre-line wrap-anywhere">{result.arrivalInfo}</p>
-        <p className="panel mt-5 p-4">Please see the pit desk when you arrive, so we can finish checking you in.</p>
+        <p className="panel mt-5 p-4">Please see Event Admin when you arrive, so we can finish checking you in.</p>
       </Page>
     );
   }
   if (result) {
-    return <Page title="Already checked in">This team has already checked in. If something needs to change, or this wasn’t you, please tell the pit desk.</Page>;
+    return <Page title="Already checked in">This team has already checked in. If something needs to change, or this wasn’t you, please tell Event Admin.</Page>;
   }
   if (token === null) {
-    return <Page title="Team check-in">To check in, scan the QR code on the poster with your phone’s camera. If you can’t find it, go to the pit desk.</Page>;
+    return <Page title="Team check-in">To check in, scan the QR code on the poster with your phone’s camera. If you can’t find it, go to Event Admin.</Page>;
   }
   if (code === undefined) return <Loading />;
   if (!code.valid) {
-    return <Page title="Team check-in" note={code.eventName}>This check-in code has stopped working. Scan the poster again in case there’s a newer one, or go to the pit desk and we’ll check you in there.</Page>;
+    return <Page title="Team check-in" note={code.eventName}>This check-in code has stopped working. Scan the poster again in case there’s a newer one, or go to Event Admin and we’ll check you in there.</Page>;
   }
 
   const send = async (e: FormEvent) => {

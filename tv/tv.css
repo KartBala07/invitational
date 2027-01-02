@@ -40,6 +40,12 @@ body { position: relative; font-family: Roboto, Arial, Helvetica, sans-serif; fo
 .has-alert .alliance { height: 21.5vh; padding-top: 0.5vh; }
 .has-alert #red-row { top: 30.5vh; }
 .has-alert #blue-row { top: 52vh; }
+/* One alliance: its row takes the other one's space. */
+.one .alliance { top: 32vh; height: 54vh; padding-top: 11vh; }
+.one .n { height: 19vh; line-height: 19vh; font-size: 9.2rem; }
+.one .side { line-height: 19vh; }
+.one .t { height: 8vh; line-height: 8vh; font-size: 3.2rem; }
+.has-alert .one .alliance { top: 30.5vh; height: 43vh; padding-top: 7vh; }
 .side { float: left; width: 15%; font-size: 4.4rem; line-height: 15.5vh; }
 .team { float: left; width: 28.33%; padding-right: 1.5rem; }
 .n { height: 15.5vh; line-height: 15.5vh; font-size: 8.6rem; white-space: nowrap; }

@@ -15,10 +15,12 @@ import { Waiting } from "../shared/Waiting";
 import { useConnection } from "../shared/useConnection";
 import { isOrganizer, useMe } from "../shared/useMe";
 import { JumpPanel } from "./JumpPanel";
+import { ReadyTeams } from "./ReadyTeams";
+import { SwapTeam } from "./SwapTeam";
 
 type Queue = FunctionReturnType<typeof api.invQueue.state>;
 type Match = NonNullable<Queue["queuing"]>;
-type Team = Match["red"][number];
+type Team = NonNullable<Match["red"][number]>;
 type Ask = { title: string; body: string; action: string; run: () => void };
 
 /** Long enough to notice that the screen changed under your thumb, short enough not to get in the way. */
@@ -38,8 +40,9 @@ function useJustMoved(version: number | undefined) {
   return useCallback(() => performance.now() - movedAt.current < SETTLE_MS, []);
 }
 
+/** The teams really in a match. Its other places are empty. */
+const teamsOf = (match: Match | null) => (match ? [...match.red, ...match.blue].filter((t) => t !== null) : []);
 const numbers = (teams: Team[]) => teams.map((t) => t.n).join(", ");
-const missingFrom = (match: Match | null) => (match ? [...match.red, ...match.blue].filter((t) => !t.here) : []);
 
 export default function QueuePage() {
   const queue = useQuery(api.invQueue.state, {});
@@ -60,15 +63,17 @@ function QueueScreen({ queue, trouble }: { queue: Queue; trouble: string | null 
   const setHere = useMutation(api.invQueue.setHere).withOptimisticUpdate((store, { matchOrder, team, here }) => {
     const now = store.getQuery(api.invQueue.state, {});
     if (now?.queuing?.order !== matchOrder) return;
-    const change = (t: Team) => (t.n === team ? { ...t, here } : t);
+    const change = (t: Team | null) => (t?.n === team ? { ...t, here } : t);
     store.setQuery(api.invQueue.state, {}, { ...now, queuing: { ...now.queuing, red: now.queuing.red.map(change), blue: now.queuing.blue.map(change) } });
   });
   // A note belongs to one version of the queue, so it goes away when the queue moves on.
   const [note, setNote] = useState<{ text: string; version: number } | null>(null);
   const [asking, setAsking] = useState<Ask | null>(null);
   const [jumping, setJumping] = useState(false);
+  const [swapping, setSwapping] = useState<number | null>(null); // the match it is open for, so it closes when the queue moves
 
-  const missing = missingFrom(queuing);
+  const playing = teamsOf(queuing);
+  const missing = playing.filter((t) => !t.here);
 
   function ready(): boolean {
     setError(null);
@@ -106,7 +111,7 @@ function QueueScreen({ queue, trouble }: { queue: Queue; trouble: string | null 
   }
 
   const message = trouble ?? error ?? (note && note.version >= version ? note.text : null)
-      ?? (queuing ? (missing.length > 0 ? `Not here yet: ${numbers(missing)}. You can still call the next match.` : "All six teams are here.") : "");
+      ?? (queuing ? (missing.length > 0 ? `Not here yet: ${numbers(missing)}. You can still call the next match.` : "Everyone is here.") : "");
 
   return (
     // Room at the end of the page for the bar, which never moves.
@@ -122,28 +127,39 @@ function QueueScreen({ queue, trouble }: { queue: Queue; trouble: string | null 
             <div className="min-w-0">
               <p className="text-sm text-muted-foreground">Now queuing</p>
               {queuing && <h2 key={queuing.order} className="animate-in text-4xl font-semibold tracking-tight duration-300 wrap-anywhere fade-in slide-in-from-bottom-3">{matchName(queuing.label)}</h2>}
-              {queuing && <p className="mt-1 font-medium">{6 - missing.length} of 6 here</p>}
+              {queuing && <p className="mt-1 font-medium">{playing.length - missing.length} of {playing.length} here</p>}
             </div>
-            {queuing && <CircuitChip here={[...queuing.red, ...queuing.blue].map((t) => t.here)} className="w-26 flex-none drop-shadow-lg" />}
+            {queuing && <CircuitChip here={[...queuing.red, ...queuing.blue].map((t) => t && t.here)} className="w-26 flex-none drop-shadow-lg" />}
           </div>
           {queuing ? (
             <div className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
               {(["red", "blue"] as const).map((side) => (
                 <div key={side} className="min-w-0">
                   <h3 className={`mb-2 text-sm font-semibold ${side === "red" ? "text-alliance-red" : "text-alliance-blue"}`}>{side === "red" ? "Red" : "Blue"}</h3>
-                  <ul className="grid gap-2">
-                    {queuing[side].map((team) => <TeamTile key={team.n} team={team} side={side} onTap={(here) => tapHere(queuing.order, team.n, here)} />)}
-                  </ul>
+                  {queuing[side].every((t) => t === null) ? <p className="text-sm text-muted-foreground">No {side} teams in this match.</p> : (
+                    <ul className="grid gap-2">
+                      {queuing[side].map((team, i) => (team
+                        ? <TeamTile key={team.n} team={team} side={side} onTap={(here) => tapHere(queuing.order, team.n, here)} />
+                        : <li key={i} className="flex min-h-9 items-center px-3 text-sm text-muted-foreground">{side === "red" ? "Red" : "Blue"} {i + 1} is empty</li>))}
+                    </ul>
+                  )}
                 </div>
               ))}
+              <div className="sm:col-span-2">
+                <Button variant="ghost" className="-ml-3" aria-expanded={swapping === queuing.order} onClick={() => setSwapping(swapping === queuing.order ? null : queuing.order)}>Change a team</Button>
+                {swapping === queuing.order && (
+                  <SwapTeam key={version} match={queuing} version={version} busy={busy} step={(work, done) => { if (ready()) void step(work, done); }} />
+                )}
+              </div>
             </div>
           ) : (
             <Empty>
-              {!hasMatches ? "There are no matches yet. " + (organizer ? "" : "Ask an organizer to add them.")
-                : finished ? "Every match has been called. That's the end of the day."
-                  : onField ? `No matches are left to queue. When ${matchName(onField.label)} leaves the field, tap Call next match to finish.`
-                    : `Nothing is queuing yet. Tap Call next match to start with ${next[0] ? matchName(next[0].label) : "the first match"}.`}
-              {!hasMatches && organizer && <Link to="/app/matches" className="inline-flex min-h-11 items-center underline">Add the match list</Link>}
+              {!hasMatches ? "There are no matches yet. Mark teams ready below, then make the first match."
+                : next[0] ? `Nothing is queuing. Tap Call next match to queue ${matchName(next[0].label)}.`
+                  : finished ? "Every match has been called. To play more, make one from the ready teams below."
+                    : onField ? `No matches are left to queue. When ${matchName(onField.label)} leaves the field, tap Call next match to finish.`
+                      : "Nothing is queuing, and no matches are left."}
+              {!hasMatches && organizer && <Link to="/app/matches" className="flex min-h-11 items-center underline">Or paste a match list</Link>}
             </Empty>
           )}
         </section>
@@ -157,6 +173,8 @@ function QueueScreen({ queue, trouble }: { queue: Queue; trouble: string | null 
             {next.length === 0 && <li className="flex h-14 items-center text-muted-foreground">No more matches</li>}
           </ul>
         </Section>
+
+        <ReadyTeams />
 
         {hasMatches && (
           <Section title="Change the order">
@@ -193,7 +211,7 @@ function QueueScreen({ queue, trouble }: { queue: Queue; trouble: string | null 
               Undo
             </Button>
           </div>
-          <Button size="lg" className="w-full text-lg" disabled={busy || finished || !hasMatches} onClick={tapCall}>
+          <Button size="lg" className="w-full text-lg" disabled={busy || (finished && next.length === 0) || !hasMatches} onClick={tapCall}>
             {busy ? "Saving…" : "Call next match"}
           </Button>
         </div>
@@ -209,9 +227,9 @@ function QueueScreen({ queue, trouble }: { queue: Queue; trouble: string | null 
 
 const Alliances = ({ match }: { match: Match }) => (
   <p className="text-right text-sm leading-5 tabular-nums">
-    {(["red", "blue"] as const).map((side) => (
+    {(["red", "blue"] as const).filter((side) => match[side].some(Boolean)).map((side) => (
       <span key={side} className="block">
-        <span className={side === "red" ? "text-alliance-red" : "text-alliance-blue"}>{side === "red" ? "Red" : "Blue"}</span> {match[side].map((t) => t.n).join(" ")}
+        <span className={side === "red" ? "text-alliance-red" : "text-alliance-blue"}>{side === "red" ? "Red" : "Blue"}</span> {match[side].flatMap((t) => (t ? [t.n] : [])).join(" ")}
       </span>
     ))}
   </p>

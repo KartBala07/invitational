@@ -13,7 +13,7 @@ import { useMe } from "../shared/useMe";
 import { DemoSection } from "./DemoSection";
 
 type Settings = NonNullable<FunctionReturnType<typeof api.invEvent.settings>>;
-type Editable = Pick<Settings, "name" | "venue" | "date" | "timeZone" | "arrivalInfo" | "registrationOpen"> & { teamCap: string };
+type Editable = Pick<Settings, "name" | "venue" | "date" | "timeZone" | "arrivalInfo" | "registrationOpen" | "teamsPayFee" | "beforeYouCome"> & { teamCap: string; mostPeople: string };
 
 const ZONES = Intl.supportedValuesOf("timeZone");
 
@@ -36,13 +36,13 @@ function EventForm({ settings }: { settings: Settings }) {
   const [edits, setEdits] = useState<Partial<Editable>>({});
   const [asking, setAsking] = useState(false);
   const [saved, setSaved] = useState(false);
-  const now: Editable = { ...settings, teamCap: String(settings.teamCap), ...edits };
+  const now: Editable = { ...settings, teamCap: String(settings.teamCap), mostPeople: String(settings.mostPeople ?? ""), ...edits };
   const set = (change: Partial<Editable>) => { setSaved(false); setEdits((old) => ({ ...old, ...change })); };
   const moves = now.date !== settings.date || now.timeZone !== settings.timeZone;
 
   const save = () => void act(async () => {
-    const { teamCap, ...rest } = edits;
-    await update({ ...rest, ...(teamCap === undefined ? {} : { teamCap: Number(teamCap) }) });
+    const { teamCap, mostPeople, ...rest } = edits;
+    await update({ ...rest, ...(teamCap === undefined ? {} : { teamCap: Number(teamCap) }), ...(mostPeople === undefined ? {} : { mostPeople: mostPeople.trim() === "" ? null : Number(mostPeople) }) });
     setEdits({});
     setSaved(true);
   });
@@ -63,12 +63,21 @@ function EventForm({ settings }: { settings: Settings }) {
         {moves && <p className="mb-4 border-l-4 py-2 pl-3">Moving the date moves the whole schedule to the new day.</p>}
         <Field label="Most teams you can accept" type="number" inputMode="numeric" min={Math.max(1, settings.acceptedTeams)} max={200} step={1} value={now.teamCap} required
           hint={`${settings.acceptedTeams} accepted so far.`} onChange={(e) => set({ teamCap: e.target.value })} />
+        <Field label="Most people per team" type="number" inputMode="numeric" min={1} max={500} step={1} value={now.mostPeople}
+          hint="Leave it blank for no limit. Teams see it when they register. Going over never stops a check-in: organizers see a warning." onChange={(e) => set({ mostPeople: e.target.value })} />
         <Field label="Where to go (teams see this after they check in)">
           {(id) => <Textarea id={id} value={now.arrivalInfo} maxLength={500} required onChange={(e) => set({ arrivalInfo: e.target.value })} />}
+        </Field>
+        <Field label="Before you come" hint="Anyone can read this on the event page. Good for what to bring, and the safety and photo rules.">
+          {(id) => <Textarea id={id} aria-describedby={`${id}-hint`} className="min-h-32" value={now.beforeYouCome} maxLength={2000} onChange={(e) => set({ beforeYouCome: e.target.value })} />}
         </Field>
         <label className="mb-4 flex min-h-11 items-center gap-3">
           <Checkbox checked={now.registrationOpen} onCheckedChange={(registrationOpen) => set({ registrationOpen })} />
           Teams can ask to register
+        </label>
+        <label className="mb-4 flex min-h-11 items-center gap-3">
+          <Checkbox checked={now.teamsPayFee} onCheckedChange={(teamsPayFee) => set({ teamsPayFee })} />
+          Teams pay a fee
         </label>
         <Notice>{error}</Notice>
         {saved && <Notice kind="ok">Saved.</Notice>}

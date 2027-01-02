@@ -27,6 +27,13 @@ export async function getEvent(ctx: QueryCtx | MutationCtx): Promise<Doc<"invEve
   return await ctx.db.query("invEvent").withIndex("by_key", (q) => q.eq("key", "event")).unique();
 }
 
+/** Whether to show the fee. An event from before this setting keeps showing it if any team's fee was marked. */
+export async function showsFee(ctx: QueryCtx | MutationCtx, event: Doc<"invEvent"> | null): Promise<boolean> {
+  if (event?.teamsPayFee !== undefined) return event.teamsPayFee;
+  for await (const team of ctx.db.query("invTeams")) if (team.feeReceived) return true;
+  return false;
+}
+
 /** Create the event with made-up defaults, 30 days out, if there isn't one. */
 export async function ensureEvent(ctx: MutationCtx): Promise<Doc<"invEvent">> {
   const existing = await getEvent(ctx);
@@ -34,7 +41,8 @@ export async function ensureEvent(ctx: MutationCtx): Promise<Doc<"invEvent">> {
   const date = new Date(Date.now() + 30 * DAY).toISOString().slice(0, 10);
   const id = await ctx.db.insert("invEvent", {
     key: "event", name: "Citrus Invitational", venue: "Orchard Hall, 100 Example Way", date,
-    timeZone: DEFAULT_TIME_ZONE, teamCap: 36, arrivalInfo: "Go to the pit desk inside the main doors. Someone will show you to your pit.",
+    timeZone: DEFAULT_TIME_ZONE, teamCap: 12, teamsPayFee: false,
+    arrivalInfo: "Go to Event Admin inside the main doors. Pits are first come, first served, so you can choose one there.",
     registrationOpen: true, isDemo: false, ...dayBounds(date, DEFAULT_TIME_ZONE),
   });
   return (await ctx.db.get("invEvent", id))!;
@@ -45,10 +53,13 @@ export const publicInfo = query({
   args: {},
   returns: v.union(v.null(), v.object({
     name: v.string(), venue: v.string(), date: v.string(), timeZone: v.string(), registrationOpen: v.boolean(),
+    mostPeople: v.union(v.null(), v.number()),
   })),
   handler: async (ctx) => {
     const e = await getEvent(ctx);
-    return e && { name: e.name, venue: e.venue, date: e.date, timeZone: e.timeZone, registrationOpen: e.registrationOpen };
+    return e && {
+      name: e.name, venue: e.venue, date: e.date, timeZone: e.timeZone, registrationOpen: e.registrationOpen, mostPeople: e.mostPeople ?? null,
+    };
   },
 });
 
@@ -62,14 +73,15 @@ async function countAccepted(ctx: QueryCtx | MutationCtx): Promise<number> {
 export const settings = query({
   args: {},
   returns: v.union(v.null(), v.object({
-    name: v.string(), venue: v.string(), date: v.string(), timeZone: v.string(), teamCap: v.number(),
-    arrivalInfo: v.string(), registrationOpen: v.boolean(), isDemo: v.boolean(), acceptedTeams: v.number(),
+    name: v.string(), venue: v.string(), date: v.string(), timeZone: v.string(), teamCap: v.number(), mostPeople: v.union(v.null(), v.number()),
+    teamsPayFee: v.boolean(), beforeYouCome: v.string(), arrivalInfo: v.string(), registrationOpen: v.boolean(), isDemo: v.boolean(), acceptedTeams: v.number(),
   })),
   handler: async (ctx) => {
     await requireOrganizer(ctx);
     const e = await getEvent(ctx);
     return e && {
-      name: e.name, venue: e.venue, date: e.date, timeZone: e.timeZone, teamCap: e.teamCap, arrivalInfo: e.arrivalInfo,
+      name: e.name, venue: e.venue, date: e.date, timeZone: e.timeZone, teamCap: e.teamCap,
+      mostPeople: e.mostPeople ?? null, teamsPayFee: await showsFee(ctx, e), beforeYouCome: e.beforeYouCome ?? "", arrivalInfo: e.arrivalInfo,
       registrationOpen: e.registrationOpen, isDemo: e.isDemo, acceptedTeams: await countAccepted(ctx),
     };
   },
@@ -79,18 +91,22 @@ export const settings = query({
 export const updateSettings = mutation({
   args: {
     name: v.optional(v.string()), venue: v.optional(v.string()), date: v.optional(v.string()), timeZone: v.optional(v.string()),
-    teamCap: v.optional(v.number()), arrivalInfo: v.optional(v.string()), registrationOpen: v.optional(v.boolean()),
+    teamCap: v.optional(v.number()), /** Null takes the limit away. */ mostPeople: v.optional(v.union(v.null(), v.number())),
+    teamsPayFee: v.optional(v.boolean()), /** Public. Blank takes it away. */ beforeYouCome: v.optional(v.string()), arrivalInfo: v.optional(v.string()), registrationOpen: v.optional(v.boolean()),
   },
   returns: v.null(),
   handler: async (ctx, args) => {
     const by = await requireOrganizer(ctx);
     const event = await getEvent(ctx);
     if (!event) fail("NOT_FOUND", "The event isn't set up yet.");
-    const change: Partial<Pick<Doc<"invEvent">, "name" | "venue" | "teamCap" | "arrivalInfo" | "registrationOpen">> = {};
+    const change: Partial<Pick<Doc<"invEvent">, "name" | "venue" | "teamCap" | "mostPeople" | "teamsPayFee" | "beforeYouCome" | "arrivalInfo" | "registrationOpen">> = {};
     if (args.name !== undefined) change.name = must(cleanLine(args.name, "Event name", 80));
     if (args.venue !== undefined) change.venue = must(cleanLine(args.venue, "Venue", 200));
     if (args.arrivalInfo !== undefined) change.arrivalInfo = must(cleanText(args.arrivalInfo, "Where to go", 500));
     if (args.registrationOpen !== undefined) change.registrationOpen = args.registrationOpen;
+    if (args.beforeYouCome !== undefined) change.beforeYouCome = must(cleanText(args.beforeYouCome, "Before you come", 2000, 0)) || undefined;
+    if (args.teamsPayFee !== undefined) change.teamsPayFee = args.teamsPayFee;
+    if (args.mostPeople !== undefined) change.mostPeople = args.mostPeople === null ? undefined : must(cleanWhole(args.mostPeople, "Most people per team", 1, 500));
     if (args.teamCap !== undefined) {
       change.teamCap = must(cleanWhole(args.teamCap, "Team limit", 1, MAX_TEAM_CAP));
       const accepted = await countAccepted(ctx);

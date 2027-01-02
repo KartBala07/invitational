@@ -43,7 +43,7 @@ function Poster({ eventName, address }: { eventName: string; address: string }) 
       <ol className="mx-auto max-w-[150mm] list-decimal space-y-2 pl-8 text-left text-lg print:text-[14pt]">
         {STEPS.map((step) => <li key={step}>{step}</li>)}
       </ol>
-      <p className="mt-4 text-left text-lg print:text-[14pt]">No phone, or it isn’t working? Go to the pit desk.</p>
+      <p className="mt-4 text-left text-lg print:text-[14pt]">No phone, or it isn’t working? Go to Event Admin.</p>
       <p className="mt-4 border-t border-black pt-2 font-mono text-sm break-all print:text-[10pt]">{address}</p>
     </section>
   );
@@ -99,7 +99,7 @@ export default function CheckInCodePage() {
       />
       <Confirm
         open={asking === "off"} title="Turn off the code?" action="Turn it off" onClose={() => setAsking(null)} onConfirm={() => void act(() => turnOff({}))}
-        body="Posters stop working right away. Teams will need to check in at the pit desk."
+        body="Posters stop working right away. Teams will need to check in with Event Admin."
       />
     </>
   );

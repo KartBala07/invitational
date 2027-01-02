@@ -1,5 +1,10 @@
 /** What a TV receives. This type is the allow list: nothing else may be sent. */
-export type BoardTeam = { n: number; name: string };
+export type BoardTeam = {
+  n: number; name: string;
+  /** 1 to 3. Only sent when an empty place comes before this team. TVs that don't know it yet still show the team. */
+  place?: number;
+};
+/** Only the teams that are there. An empty place isn't sent, so an empty alliance is an empty list. */
 export type BoardMatch = { label: string; red: BoardTeam[]; blue: BoardTeam[] };
 export type Board = {
   /** Changes when a new site version ships, so the TV knows to reload. */

@@ -33,12 +33,14 @@ import type * as invLib_history from "../invLib/history.js";
 import type * as invLib_limits from "../invLib/limits.js";
 import type * as invLib_matches from "../invLib/matches.js";
 import type * as invLib_queue from "../invLib/queue.js";
+import type * as invLib_ready from "../invLib/ready.js";
 import type * as invLib_schedule from "../invLib/schedule.js";
 import type * as invLib_time from "../invLib/time.js";
 import type * as invLib_tokens from "../invLib/tokens.js";
 import type * as invLib_validate from "../invLib/validate.js";
 import type * as invMatches from "../invMatches.js";
 import type * as invQueue from "../invQueue.js";
+import type * as invReady from "../invReady.js";
 import type * as invRegistration from "../invRegistration.js";
 import type * as invRetention from "../invRetention.js";
 import type * as invSchedule from "../invSchedule.js";
@@ -48,6 +50,7 @@ import type * as invTeamLinks from "../invTeamLinks.js";
 import type * as invTeams from "../invTeams.js";
 import type * as invToday from "../invToday.js";
 import type * as invTv from "../invTv.js";
+import type * as invVisitors from "../invVisitors.js";
 import type * as invVolunteers from "../invVolunteers.js";
 
 import type {
@@ -82,12 +85,14 @@ declare const fullApi: ApiFromModules<{
   "invLib/limits": typeof invLib_limits;
   "invLib/matches": typeof invLib_matches;
   "invLib/queue": typeof invLib_queue;
+  "invLib/ready": typeof invLib_ready;
   "invLib/schedule": typeof invLib_schedule;
   "invLib/time": typeof invLib_time;
   "invLib/tokens": typeof invLib_tokens;
   "invLib/validate": typeof invLib_validate;
   invMatches: typeof invMatches;
   invQueue: typeof invQueue;
+  invReady: typeof invReady;
   invRegistration: typeof invRegistration;
   invRetention: typeof invRetention;
   invSchedule: typeof invSchedule;
@@ -97,6 +102,7 @@ declare const fullApi: ApiFromModules<{
   invTeams: typeof invTeams;
   invToday: typeof invToday;
   invTv: typeof invTv;
+  invVisitors: typeof invVisitors;
   invVolunteers: typeof invVolunteers;
 }>;
 

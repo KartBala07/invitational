@@ -83,7 +83,7 @@ function ImportSection({ replacing }: { replacing: boolean }) {
                 placeholder={"1, 9981, 9982, 9983, 9984, 9985, 9986"} value={text} readOnly={busy} onChange={(e) => change(e.target.value)}
               />
               <p id={`${id}-how`} className="mt-1 text-sm text-muted-foreground">
-                One match on each line: the match number, three red teams, then three blue teams. Copying straight from a spreadsheet works.
+                One match on each line: the match number, three red places, then three blue. Leave a cell blank, or put a dash, where no team plays. Copying straight from a spreadsheet works, and a heading row like Match, Red 1, Blue 3 can name the columns.
               </p>
             </>
           )}
@@ -138,11 +138,13 @@ function ProblemList({ problems, more }: Problems) {
   );
 }
 
+/** A dash holds an empty place, so it's clear who is Red 1 and who is Red 3. */
+const Side = ({ places }: { places: MatchValues["red"] }) => places.map((n, i) => <span key={i}>{n ?? <><span aria-hidden="true">–</span><span className="sr-only">empty</span></>} </span>);
 const Teams = ({ match }: { match: MatchValues }) => (
   <div className="flex min-w-0 grow basis-72 flex-wrap gap-x-5 gap-y-0.5 tabular-nums">
     <span className="w-full font-medium sm:w-24">{matchName(match.label)}</span>
-    <span><span className="text-alliance-red">Red</span> {match.red.join(" ")}</span>
-    <span><span className="text-alliance-blue">Blue</span> {match.blue.join(" ")}</span>
+    <span><span className="text-alliance-red">Red</span> <Side places={match.red} /></span>
+    <span><span className="text-alliance-blue">Blue</span> <Side places={match.blue} /></span>
   </div>
 );
 

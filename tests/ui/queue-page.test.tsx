@@ -21,9 +21,9 @@ const match = (order: number, here: number[] = []) => ({
   order, label: String(order), red: [9981, 9982, 9983].map((n) => ({ n, name: `Team ${n}`, here: here.includes(n) })),
   blue: [9984, 9985, 9986].map((n) => ({ n, name: `Team ${n}`, here: here.includes(n) })),
 });
-const show = (version: number, queuing = 25, here = [9981, 9982, 9983, 9984]) => {
+const show = (version: number, queuing = 25, here = [9981, 9982, 9983, 9984], more: object = {}) => {
   server.queries["invQueue:state"] = {
-    version, finished: false, hasMatches: true, canUndo: true, onField: match(queuing - 1), queuing: match(queuing, here), next: [match(queuing + 1)],
+    version, finished: false, hasMatches: true, canUndo: true, onField: match(queuing - 1), queuing: match(queuing, here), next: [match(queuing + 1)], ...more,
   };
   return <MemoryRouter><QueuePage /></MemoryRouter>;
 };
@@ -128,4 +128,36 @@ test("waiting for data on a link that looks open but is dead says what to check"
     act(() => { vi.advanceTimersByTime(4100); });
     expect(screen.getByRole("status").textContent).toContain("Check this phone's connection");
   } finally { vi.useRealTimers(); }
+});
+
+const partial = (here: number[]) => {
+  const m = match(25, here);
+  return { queuing: { ...m, red: [m.red[0], null, m.red[2]], blue: [null, null, null] } };
+};
+test("empty places aren't counted, can't be tapped, and get no track in the picture", () => {
+  const { rerender, container } = render(show(7, 25, [], partial([9981])));
+  expect(screen.getByText("1 of 2 here")).toBeTruthy();
+  expect(screen.getByRole("status").textContent).toContain("Not here yet: 9983.");
+  expect(screen.getAllByRole("button", { name: /^Here:/ })).toHaveLength(2);
+  expect(screen.getByText("Red 2 is empty")).toBeTruthy();
+  expect(screen.getByText("No blue teams in this match.")).toBeTruthy();
+  expect(screen.getByRole("img", { name: "1 of 2 teams here" })).toBeTruthy();
+  expect(container.querySelectorAll("svg[role=img] g")).toHaveLength(2);
+  rerender(show(7, 25, [], partial([9981, 9983])));
+  expect(screen.getByRole("status").textContent).toBe("Everyone is here.");
+});
+test("a team that breaks down can be swapped, or taken out, in the match that's queuing", async () => {
+  server.queries["invReady:state"] = { teams: [9981, 9983, 9987].map((number) => ({ number, name: "", isHere: true, played: 0, readyAt: null, busy: null })), suggested: [], nextLabel: "26" };
+  render(show(7, 25, [], partial([])));
+  await userEvent.click(button("Change a team"));
+  const team = screen.getByLabelText<HTMLSelectElement>("Team to put there");
+  const options = () => [...team.options].map((o) => o.textContent);
+  await userEvent.selectOptions(screen.getByLabelText("Place to change"), "Red 2: empty");
+  expect(options()).toEqual(["Choose a team", "9987, here"]);
+  await userEvent.selectOptions(screen.getByLabelText("Place to change"), "Red 3: 9983");
+  expect(options()).toEqual(["Choose a team", "No team, leave it empty", "9987, here"]);
+  await userEvent.selectOptions(team, "9987");
+  await userEvent.click(button("Change the team"));
+  expect(server.calls).toEqual([["invQueue:changePlace", { version: 7, matchOrder: 25, place: 2, team: 9987 }]]);
+  expect(screen.getByRole("status").textContent).toBe("Red 3 is now 9987.");
 });

@@ -10,6 +10,7 @@
 | A bot on the registration form | Spam, hostile text | Limits, trap field, strict length and type checks. React escapes text. CSV cells are neutralized |
 | Someone with an old or stolen link | Use a used invite, an old QR code, a team link, a TV token | Hashed tokens with expiry and an off switch, checked on every use |
 | Someone guessing | Passwords, pairing codes, event codes, tokens | Limits that count failures; 256-bit tokens; short codes are single-use or limited |
+| A visitor on the public event page | Learn who is there, or read staff notes | One answer with named fields: the schedule's titles and times, the "Before you come" text, and on the day matches by team number. No names, pits, issues or contacts |
 | A queuer or volunteer | Call organizer functions directly to read contacts | Every function checks the role on the server |
 | A removed staff member | Keep using an open tab | Sessions are deleted, and the account is checked on every call |
 | A person in front of the TV | Use its token elsewhere | The token opens the board only, which has team numbers and names |
@@ -34,6 +35,10 @@ They are encrypted in transit (HTTPS) and at rest (by Convex). The app also encr
 - **A stranger can block new sign-ins for everyone while they keep flooding.** Sign-in by email, event code and invite, first setup, and new TV codes each share one overall limit. It refills within minutes after the flood stops. Before the event, sign in every phone and pair every TV: open sessions and paired TVs aren't affected. Possible fix, for Bala to decide: stop counting correct event codes and invites against the shared limit. Guessing would still be impractical (59 and 256 random bits), but it does loosen a limit.
 - Someone who knows a staff email can block **new** sign-ins for it by trying wrong passwords over and over. Open sessions keep working, and it clears a few minutes after they stop. Blocking by email is what stops password guessing. On the day, sign in early, or use an event code for a queuer.
 - There is no password reset, because the app sends no email. An owner removes the person and invites them again. **Have two owners:** a lone owner who forgets the password can't get back in.
+
+## What anyone can read
+
+Schedule block names, "Before you come" and, on the day, the team numbers in matches are public on `/event`. The pages where staff type them say so. Don't put a person's name or number in them.
 
 ## AI help
 

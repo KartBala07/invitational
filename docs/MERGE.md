@@ -8,21 +8,22 @@ For Mike, or whoever moves this into a team app. Nothing here has been done to a
 
 | Part | Who uses it |
 | --- | --- |
-| Queue: call, skip, jump, undo, mark teams here | Queuers, on a phone |
+| Queue: call, skip, jump, undo, mark teams here, swap a team, ready list, make the next match | Queuers, on a phone |
 | TV board, paired with a code, no account on the TV | Everyone in the queuing room |
 | Registration, waitlist, team cap, fee and forms, CSV in and out | Organizers |
-| Check-in from a QR code, no account needed, confirmed by staff | Teams and the pit desk |
+| Check-in from a QR code, no account needed, confirmed by staff with a pit, and check-out | Teams and Event Admin |
+| Public event page: schedule, and matches on the day | Visitors |
 | Schedule with the current delay and ways to catch up | Organizers, all staff can read |
-| Issues, announcements, shifts, Today | All staff |
+| Issues, announcements, shifts, Home (`invToday`) | All staff |
 
 ## Tables
 
 | Table | Holds | Take it? |
 | --- | --- | --- |
-| `invEvent` | The one event: name, date, time zone, cap | Yes. Add an event id here if you run several |
-| `invTeams`, `invContacts`, `invCheckIns` | Teams, encrypted contacts, check-ins waiting for staff | Yes |
+| `invEvent` | The one event: name, date, time zone, cap, most people, fee on or off, "Before you come" | Yes. Add an event id here if you run several |
+| `invTeams`, `invContacts`, `invCheckIns` | Teams (with when each was ready and checked out), encrypted contacts, check-ins waiting for staff | Yes |
 | `invCheckInCodes`, `invTeamLinks` | Hashes of QR and private links | Yes |
-| `invMatches`, `invQueue`, `invQueueSteps` | Matches, the queue's place, and steps for Undo | Yes |
+| `invMatches`, `invQueue`, `invQueueSteps` | Matches (three places per alliance, `null` when empty), the queue's place, and steps for Undo | Yes |
 | `invTvs`, `invTvPairings` | Paired TVs and codes waiting to pair | Yes |
 | `invBlocks`, `invIssues`, `invIssueEvents`, `invAnnouncements` | The day | Yes |
 | `invShifts` | Shifts and who is on them | Probably not. See Volunteers |
@@ -35,11 +36,13 @@ Each module has the public functions for one page. Names ending in `*` are inter
 
 | Module | Functions |
 | --- | --- |
-| `invQueue` | `state choices callNext skip jump setHere undo` |
+| `invQueue` | `state choices callNext skip jump setHere changePlace undo` |
+| `invReady` | `state setReady makeMatch`, the ready list and the next match from it |
+| `invVisitors` | Public: `day`, for the event page |
 | `invMatches` | `list preview save add edit remove` |
 | `invBoard` | `board*`, the only source of TV data. Its shape is fixed in `invLib/board.ts` |
 | `invTv` | `list approve rename unpair`, and the web routes under `/api/tv/` |
-| `invCheckIn` | Public: `codeInfo submit`. Staff: `waiting needsLook confirm dismiss attachToTeam checkInAtDesk undoCheckIn checkInContact newCode turnOff codeStatus` |
+| `invCheckIn` | Public: `codeInfo submit`. Staff: `waiting needsLook confirm dismiss attachToTeam checkInAtDesk undoCheckIn checkOut undoCheckOut checkInContact newCode turnOff codeStatus` |
 | `invTeams`, `invRegistration`, `invTeamLinks` | The team list, public registration, private team links |
 | `invSchedule`, `invToday`, `invIssues`, `invAnnouncements`, `invVolunteers` | The day |
 | `invRetention` | `deleteContacts* deleteOldLinks*`, run daily |
@@ -66,7 +69,7 @@ Each module has the public functions for one page. Names ending in `*` are inter
    - `StaffLayout.tsx` and `routes.tsx` are this app's menu and addresses. Use your own, and keep `PageProblem` and `ConnectionNote` around the pages.
 5. Keep the role tests. They run functions as every role, so they will tell you if the new checks let someone through. First rewrite the `staff()` helper in `tests/convex/setup.ts`: it signs in through `invAccounts.signInWithCode`, which step 4 deletes. Make it return `t.withIdentity(...)` with the identity your sign-in produces.
    - Delete the tests for what you deleted: `accounts`, `accounts-review`, `staff` and `demo`.
-   - These other tests also call account code or read account tables, so cut or rewrite those parts: `announcements`, `history`, `issues`, `queue`, `retention`, `schedule`, `security-core`, `settings`, `today` and `volunteers`. Keep every check on who may do what.
+   - These other tests also call account code or read account tables, so cut or rewrite those parts: `announcements`, `history`, `issues`, `queue`, `retention`, `schedule`, `security-core`, `settings`, `today`, `volunteers`, `ready`, `arrive-leave` and `visitors`. Keep every check on who may do what.
 
 **People without Grove accounts** still need four things, which don't depend on the sign-in: public registration, the check-in QR code, private team links and the TV. They use their own random tokens.
 
@@ -88,7 +91,7 @@ Outreach already handles volunteers, hours and credits. This app keeps only shif
 - **The TV page.** `scripts/build-tv.ts` turns `tv/` into `tv.html` and two files. The page calls `/api/tv/...` on its own address, so it must be served from the same address as those routes. The simplest way is to keep the `@convex-dev/static-hosting` component and `invSite.ts` for the TV only: route `/tv` and `/assets/tv-*` to `serveSite`, and upload the build on each deploy.
 - **TV updates.** `invBoard` reads the current build's id from that component, and a TV moves to the new page when the id changes. `/tv?v=...` must be sent with `max-age=60`, and the two files as `immutable`. If you host the page another way, return your own build id in `invBoard.ts` and keep those headers, or a TV can lose its board during an update.
 - **Daily jobs.** `convex/crons.ts` has three: delete contacts, delete old links, delete expired TV pairings.
-- **Modules that use each other.** `invMatches` uses `invQueue`. `invCheckIn` and `invRegistration` use `invTeams`. `invBoard` uses `invQueue`, `invEvent` and `invAnnouncements`. `invAnnouncements` uses `invIssues`. `invToday` uses `invSchedule`, `invIssues` and `invVolunteers`. `invTeamLinks` uses `invTeams` and `invAnnouncements`.
+- **Modules that use each other.** `invMatches` uses `invQueue`. `invReady` uses `invQueue`, and `invTeams` and `invToday` use `invReady`. `invCheckIn` also uses `invQueue`. `invVisitors` uses `invEvent`, `invQueue` and `invSchedule`. `invCheckIn` and `invRegistration` use `invTeams`. `invBoard` uses `invQueue`, `invEvent` and `invAnnouncements`. `invAnnouncements` uses `invIssues`. `invToday` uses `invSchedule`, `invIssues` and `invVolunteers`. `invTeamLinks` uses `invTeams` and `invAnnouncements`.
 - **Pages.** `tapGuard`, `focusKeeper` and `takeUrlToken` start in `src/main.tsx`. The last one takes secret links out of the address bar, so run it before anything else. The Queue page needs the `.bottom-bar` and `.bar-space` rules in `src/index.css`, and the pages use its `attention` and `alliance` colors.
 
 ## Security notes
@@ -104,6 +107,8 @@ Full details are in [SECURITY.md](SECURITY.md).
 - The security headers come from `invLib/headers.ts`. A team app needs its own content policy, for example if it uses Sentry.
 
 ## Suggested order of small pull requests
+
+`invReady.ts` and `invVisitors.ts` were added after this list was tried out. Take `invReady.ts` in step 2, because `invTeams.ts` and `invToday.ts` need it later, and `invVisitors.ts` after the schedule in step 7.
 
 Each one builds on the ones before it. On January 1, 2027 an independent reviewer built all nine in order inside a made-up host app. The app code in steps 1 to 8 type checked. The tests needed the edits described above. Nobody has run them inside a real team app or with the real Grove SDK.
 
