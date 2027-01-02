@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import type { Board } from "../../convex/invLib/board";
 import {
-  clockText, delayText, isStale, isUnpaired, matchTitle, nextWait, pageAt, paginate, parseBoard, shiftAt, shouldReload, SHIFT_MS,
+  clockText, delayText, isStale, isUnpaired, matchTitle, nextWait, pageAt, paginate, parseBoard, shiftAt, shouldReload, siteAddress, SHIFT_MS,
 } from "../../tv/logic";
 
 const board: Board = {
@@ -76,4 +76,9 @@ test("reloads once per new build, never in the first five minutes", () => {
   expect(shouldReload({ ...ok, first: null })).toBe(false);
   expect(shouldReload({ ...ok, alreadyTried: ["b"] })).toBe(false);
   expect(shouldReload({ ...ok, upFor: 299999 })).toBe(false);
+});
+
+test("the address to sign in at includes the folder the site is in", () => {
+  for (const page of ["/tv", "/TV/", "/tv.html"]) expect(siteAddress("example.com", page)).toBe("example.com");
+  for (const page of ["/invitational/tv", "/invitational/tv/", "/invitational/tv.html"]) expect(siteAddress("example.github.io", page)).toBe("example.github.io/invitational");
 });

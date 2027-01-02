@@ -6,6 +6,7 @@ import { api } from "../../../../convex/_generated/api";
 import { Field, Loading, Notice, Page } from "../shared/ui";
 import { localOwner } from "./localOwner";
 import { Entering, textOf } from "./parts";
+import { returnTo } from "./returnTo";
 import { useEnter } from "./useEnter";
 
 export default function SignInPage() {
@@ -17,7 +18,8 @@ export default function SignInPage() {
 
   // Only on a computer running `bun run local`: opening the app skips this page, once per tab, so signing out
   // still works. Coming here directly shows the form, to try the app as someone else.
-  const fromApp = (useLocation().state as { from?: string } | null)?.from === "app";
+  const arrival = useLocation().state as { from?: string; to?: unknown } | null;
+  const fromApp = arrival?.from === "app";
   const local = localOwner();
   const opened = useRef(false);
   const openLocal = () => { if (local) void enter(() => signIn(local)); };
@@ -28,7 +30,7 @@ export default function SignInPage() {
     openLocal();
   });
 
-  if (me) return <Navigate to="/app" replace />;
+  if (me) return <Navigate to={returnTo(arrival?.to)} replace />;
   if (entering) return <Entering />;
   if (me === undefined) return <Loading />;
   return (

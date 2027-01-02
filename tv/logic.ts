@@ -114,6 +114,9 @@ export function shouldReload(o: { first: string | null; build: string; alreadyTr
 
 // ---- Words ----
 
+/** Where to sign in, as people type it. The demo lives in a folder of its site, so the folder is part of the address. */
+export const siteAddress = (host: string, page: string) => host + page.replace(/\/(?:tv(?:\.html)?\/?)?$/i, "");
+
 /** "25" becomes "Match 25". A label that already has words stays as it is. */
 export const matchTitle = (label: string) => (/^\s*\d/.test(label) ? "Match " + label.trim() : label.trim());
 

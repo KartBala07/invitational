@@ -1,6 +1,6 @@
-import { useAuthActions } from "@convex-dev/auth/react";
 import { useMutation } from "convex/react";
 import { useState } from "react";
+import { useOutletContext } from "react-router";
 import { Button } from "@/components/ui/button";
 import { api } from "../../../../convex/_generated/api";
 import { Field, Loading, Notice, Page, Section } from "../shared/ui";
@@ -10,7 +10,7 @@ import { NewPasswordField, ROLE_NAMES, textOf } from "./parts";
 
 export default function AccountPage() {
   const me = useMe();
-  const { signOut } = useAuthActions();
+  const signOut = useOutletContext<() => Promise<void>>(); // StaffLayout's, so the next person starts on Home
   const leaving = useAct();
   if (!me) return <Loading />;
   return (
