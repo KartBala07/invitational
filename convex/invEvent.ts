@@ -74,14 +74,14 @@ export const settings = query({
   args: {},
   returns: v.union(v.null(), v.object({
     name: v.string(), venue: v.string(), date: v.string(), timeZone: v.string(), teamCap: v.number(), mostPeople: v.union(v.null(), v.number()),
-    teamsPayFee: v.boolean(), arrivalInfo: v.string(), registrationOpen: v.boolean(), isDemo: v.boolean(), acceptedTeams: v.number(),
+    teamsPayFee: v.boolean(), beforeYouCome: v.string(), arrivalInfo: v.string(), registrationOpen: v.boolean(), isDemo: v.boolean(), acceptedTeams: v.number(),
   })),
   handler: async (ctx) => {
     await requireOrganizer(ctx);
     const e = await getEvent(ctx);
     return e && {
       name: e.name, venue: e.venue, date: e.date, timeZone: e.timeZone, teamCap: e.teamCap,
-      mostPeople: e.mostPeople ?? null, teamsPayFee: await showsFee(ctx, e), arrivalInfo: e.arrivalInfo,
+      mostPeople: e.mostPeople ?? null, teamsPayFee: await showsFee(ctx, e), beforeYouCome: e.beforeYouCome ?? "", arrivalInfo: e.arrivalInfo,
       registrationOpen: e.registrationOpen, isDemo: e.isDemo, acceptedTeams: await countAccepted(ctx),
     };
   },
@@ -92,18 +92,19 @@ export const updateSettings = mutation({
   args: {
     name: v.optional(v.string()), venue: v.optional(v.string()), date: v.optional(v.string()), timeZone: v.optional(v.string()),
     teamCap: v.optional(v.number()), /** Null takes the limit away. */ mostPeople: v.optional(v.union(v.null(), v.number())),
-    teamsPayFee: v.optional(v.boolean()), arrivalInfo: v.optional(v.string()), registrationOpen: v.optional(v.boolean()),
+    teamsPayFee: v.optional(v.boolean()), /** Public. Blank takes it away. */ beforeYouCome: v.optional(v.string()), arrivalInfo: v.optional(v.string()), registrationOpen: v.optional(v.boolean()),
   },
   returns: v.null(),
   handler: async (ctx, args) => {
     const by = await requireOrganizer(ctx);
     const event = await getEvent(ctx);
     if (!event) fail("NOT_FOUND", "The event isn't set up yet.");
-    const change: Partial<Pick<Doc<"invEvent">, "name" | "venue" | "teamCap" | "mostPeople" | "teamsPayFee" | "arrivalInfo" | "registrationOpen">> = {};
+    const change: Partial<Pick<Doc<"invEvent">, "name" | "venue" | "teamCap" | "mostPeople" | "teamsPayFee" | "beforeYouCome" | "arrivalInfo" | "registrationOpen">> = {};
     if (args.name !== undefined) change.name = must(cleanLine(args.name, "Event name", 80));
     if (args.venue !== undefined) change.venue = must(cleanLine(args.venue, "Venue", 200));
     if (args.arrivalInfo !== undefined) change.arrivalInfo = must(cleanText(args.arrivalInfo, "Where to go", 500));
     if (args.registrationOpen !== undefined) change.registrationOpen = args.registrationOpen;
+    if (args.beforeYouCome !== undefined) change.beforeYouCome = must(cleanText(args.beforeYouCome, "Before you come", 2000, 0)) || undefined;
     if (args.teamsPayFee !== undefined) change.teamsPayFee = args.teamsPayFee;
     if (args.mostPeople !== undefined) change.mostPeople = args.mostPeople === null ? undefined : must(cleanWhole(args.mostPeople, "Most people per team", 1, 500));
     if (args.teamCap !== undefined) {

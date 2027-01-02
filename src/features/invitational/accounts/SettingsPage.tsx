@@ -13,7 +13,7 @@ import { useMe } from "../shared/useMe";
 import { DemoSection } from "./DemoSection";
 
 type Settings = NonNullable<FunctionReturnType<typeof api.invEvent.settings>>;
-type Editable = Pick<Settings, "name" | "venue" | "date" | "timeZone" | "arrivalInfo" | "registrationOpen" | "teamsPayFee"> & { teamCap: string; mostPeople: string };
+type Editable = Pick<Settings, "name" | "venue" | "date" | "timeZone" | "arrivalInfo" | "registrationOpen" | "teamsPayFee" | "beforeYouCome"> & { teamCap: string; mostPeople: string };
 
 const ZONES = Intl.supportedValuesOf("timeZone");
 
@@ -67,6 +67,9 @@ function EventForm({ settings }: { settings: Settings }) {
           hint="Leave it blank for no limit. Teams see it when they register. Going over never stops a check-in: organizers see a warning." onChange={(e) => set({ mostPeople: e.target.value })} />
         <Field label="Where to go (teams see this after they check in)">
           {(id) => <Textarea id={id} value={now.arrivalInfo} maxLength={500} required onChange={(e) => set({ arrivalInfo: e.target.value })} />}
+        </Field>
+        <Field label="Before you come" hint="Anyone can read this on the event page. Good for what to bring, and the safety and photo rules.">
+          {(id) => <Textarea id={id} aria-describedby={`${id}-hint`} className="min-h-32" value={now.beforeYouCome} maxLength={2000} onChange={(e) => set({ beforeYouCome: e.target.value })} />}
         </Field>
         <label className="mb-4 flex min-h-11 items-center gap-3">
           <Checkbox checked={now.registrationOpen} onCheckedChange={(registrationOpen) => set({ registrationOpen })} />

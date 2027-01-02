@@ -50,6 +50,7 @@ import type * as invTeamLinks from "../invTeamLinks.js";
 import type * as invTeams from "../invTeams.js";
 import type * as invToday from "../invToday.js";
 import type * as invTv from "../invTv.js";
+import type * as invVisitors from "../invVisitors.js";
 import type * as invVolunteers from "../invVolunteers.js";
 
 import type {
@@ -101,6 +102,7 @@ declare const fullApi: ApiFromModules<{
   invTeams: typeof invTeams;
   invToday: typeof invToday;
   invTv: typeof invTv;
+  invVisitors: typeof invVisitors;
   invVolunteers: typeof invVolunteers;
 }>;
 

@@ -44,6 +44,11 @@ const ON_FIELD = 5;
 /** On the ready list, and how many minutes ago they said so. */
 const READY = new Map([[9989, 4], [9982, 18], [9983, 11]]);
 
+const BEFORE_YOU_COME = `Bring safety glasses for everyone, your batteries and a charger. We have tools to share, but not many.
+Wear closed shoes and tie back long hair near the field and the pits.
+We take photos during the day. Tell Event Admin if someone on your team shouldn't be in them.
+Check out with Event Admin before you leave.`;
+
 const DAY_PLAN: { title: string; lengthMin: number; shortestMin: number; mustEnd?: boolean }[] = [
   { title: "Load-in", lengthMin: 60, shortestMin: 30 },
   { title: "Drivers' meeting", lengthMin: 20, shortestMin: 10 },
@@ -133,7 +138,7 @@ export const load = mutation({
     const date = new Date(local).toISOString().slice(0, 10);
     const nowMin = Math.floor((local % DAY) / MINUTE);
     await moveEvent(ctx, event, date, event.timeZone);
-    await ctx.db.patch("invEvent", event._id, { isDemo: true, teamCap: Math.max(event.teamCap, ACCEPTED) });
+    await ctx.db.patch("invEvent", event._id, { isDemo: true, beforeYouCome: event.beforeYouCome ?? BEFORE_YOU_COME, teamCap: Math.max(event.teamCap, ACCEPTED) });
 
     for (const [i, name] of TEAMS.entries()) {
       const checkIn = i < HERE ? "confirmed" : i < CANCELLED ? "phone" : "none";
@@ -246,7 +251,9 @@ async function clearSome(ctx: MutationCtx): Promise<boolean> {
 async function clearAndContinue(ctx: MutationCtx, eventId: Doc<"invEvent">["_id"]): Promise<void> {
   if (await clearSome(ctx)) {
     await saveQueue(ctx, { finished: false });
-    await ctx.db.patch("invEvent", eventId, { isDemo: false });
+    const event = await ctx.db.get("invEvent", eventId);
+    // The demo's made-up rules go with it. Words someone wrote stay.
+    await ctx.db.patch("invEvent", eventId, { isDemo: false, ...(event?.beforeYouCome === BEFORE_YOU_COME ? { beforeYouCome: undefined } : {}) });
   } else {
     await ctx.scheduler.runAfter(0, internal.invDemo.clearMore, {});
   }
