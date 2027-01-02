@@ -43,3 +43,10 @@
 - Bala doesn't want the app online yet (2027-01-01). `bun run local` runs all of it on one computer: `scripts/local.ts`. Tried here for real on Linux, including Ctrl+C and a restart. Two things are untested: Convex's own download, because GitHub is blocked here, and Mac or Windows.
 - `bun run local` now opens with no sign-in and a fake event (`--fresh` starts over). Tested on two copies: a full event day from an empty event, 28 of 28 steps at 390 and 1280, no page errors. Two copies started at the same instant hung once; one at a time started cleanly every time.
 - GitHub Pages demo (`demo/`), asked for by Bala on 2027-01-01: full event day passed 28 of 28 at 390 and 1280 in Chrome on a Pages look-alike, plus refresh, closing the browser and Start over. Bala has to turn Pages on once: Settings, Pages, Source: GitHub Actions.
+
+## Redesign (branch `redesign`, not on `main`)
+
+- Built: new look with Light, Dark and System, the team's logo, a separate website for visitors, Home instead of Today. See "Two websites" and "Look" in DESIGN.md.
+- Checked on the local backend in Chrome: a whole event day, 45 of 45 steps at 390 and at 1280 wide. Signed out, all 16 team pages lead to sign-in, and seven staff queries are refused. Not checked: Safari, Firefox, real phones and TVs.
+- Pushing to `main` updates the public demo. Wait for Bala's yes.
+- The pictures in `docs/screenshots` still show the old look.
