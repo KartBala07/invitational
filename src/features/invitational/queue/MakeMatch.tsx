@@ -6,7 +6,6 @@ import { api } from "../../../../convex/_generated/api";
 import { PLACES, type Place } from "../../../../convex/invLib/matches";
 import { Field, Notice } from "../shared/ui";
 import { useAct } from "../shared/useAct";
-import { matchesPlayed } from "../shared/words";
 import type { Ready } from "./ReadyTeams";
 
 /** Put the next match together. It starts from the suggestion, and nothing is saved until someone taps the button. */
@@ -36,7 +35,7 @@ export function MakeMatch({ ready, onDone, onClose }: { ready: Ready; onDone: (m
   return (
     <form className="panel my-4 p-4" onSubmit={(e) => { e.preventDefault(); void save(); }}>
       <h3 className="text-lg font-semibold">Match {ready.nextLabel}</h3>
-      <p className="mb-4 text-sm text-muted-foreground">Ready teams in turn. Choose a team that's already in to swap the two.</p>
+      <p className="mb-4 text-sm text-muted-foreground">Ready teams in turn, with matches played in brackets. Choose a team that's already in to swap the two.</p>
       <div className="grid grid-cols-2 gap-x-4">
         {[0, 3].map((side) => (
           <div key={side}>
@@ -46,7 +45,7 @@ export function MakeMatch({ ready, onDone, onClose }: { ready: Ready; onDone: (m
                   <NativeSelect id={id} className="w-full" value={places[i] ?? ""} onChange={(e) => put(i, e.target.value === "" ? null : Number(e.target.value))}>
                     <NativeSelectOption value="">Empty</NativeSelectOption>
                     {places[i] != null && taken.includes(places[i]) && <NativeSelectOption value={places[i]}>{places[i]}, taken</NativeSelectOption>}
-                    {free.map((t) => <NativeSelectOption key={t.number} value={t.number}>{t.number}, {matchesPlayed(t.played)}</NativeSelectOption>)}
+                    {free.map((t) => <NativeSelectOption key={t.number} value={t.number}>{t.number} ({t.played})</NativeSelectOption>)}
                   </NativeSelect>
                 )}
               </Field>

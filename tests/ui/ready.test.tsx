@@ -42,7 +42,7 @@ test("the next match starts from the suggestion, teams swap places, and only the
   render(<ReadyTeams />);
   await userEvent.click(button("Make the next match"));
   expect([place("Red 1").value, place("Red 2").value, place("Red 3").value]).toEqual(["9989", "9982", ""]);
-  expect([...place("Red 3").options].map((o) => o.textContent)).toEqual(["Empty", "9989, hasn't played", "9982, played 2"]);
+  expect([...place("Red 3").options].map((o) => o.textContent)).toEqual(["Empty", "9989 (0)", "9982 (2)"]);
   await userEvent.selectOptions(place("Red 1"), "9982");
   expect([place("Red 1").value, place("Red 2").value]).toEqual(["9982", "9989"]);
   await userEvent.selectOptions(place("Blue 3"), "9989"); // moves, leaving Red 2 empty
