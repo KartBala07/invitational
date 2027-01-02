@@ -12,7 +12,7 @@ import { AddTeam } from "./AddTeam";
 import { CheckInLists } from "./CheckInLists";
 import { ImportTeams } from "./ImportTeams";
 import { matchesPlayed } from "../shared/words";
-import { CHECK_IN_WORD, STATUSES, STATUS_WORD, matches, type TeamStatus } from "./words";
+import { STATUSES, STATUS_WORD, overLimit, people, presence, matches, type TeamStatus } from "./words";
 
 const DEFAULT_ZONE = "America/Los_Angeles";
 
@@ -37,7 +37,7 @@ function download(csv: string) {
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
-function OrganizerTeams({ timeZone }: { timeZone: string }) {
+function OrganizerTeams({ timeZone, most }: { timeZone: string; most: number | null }) {
   const data = useQuery(api.invTeams.list, {});
   const exportCsv = useMutation(api.invTeams.exportCsv);
   const { act, busy, error } = useAct();
@@ -90,7 +90,8 @@ function OrganizerTeams({ timeZone }: { timeZone: string }) {
                 <TeamLink number={t.number} name={t.name} />
                 <div className="basis-64 text-sm">
                   <Status attention={t.status === "requested"}>{STATUS_WORD[t.status]}</Status>
-                  {t.status === "accepted" && <span className="text-muted-foreground"> · {CHECK_IN_WORD[t.checkIn]} · {matchesPlayed(t.played)}<br />{missing ? `Still needs: ${missing}` : `Pit ${t.pit}. Fee and forms received.`}</span>}
+                  {t.status === "accepted" && <span className="text-muted-foreground"> · {presence(t)} · {matchesPlayed(t.played)}<br />{missing ? `Still needs: ${missing}` : `Pit ${t.pit}. Fee and forms received.`}</span>}
+                  {t.status === "accepted" && overLimit(t.headcount, most) && <span className="block"><Status attention>{people(t.headcount ?? 0)}. {overLimit(t.headcount, most)}.</Status></span>}
                 </div>
               </Row>
             );
@@ -106,8 +107,9 @@ function StaffTeams({ timeZone }: { timeZone: string }) {
   const [search, setSearch] = useState("");
   if (!teams) return <Loading />;
   const shown = teams.filter((t) => matches(t, search));
+  const out = teams.filter((t) => t.checkedOut).length;
   return (
-    <Page title="Teams" note={`${teams.filter((t) => t.checkIn === "confirmed").length} of ${teams.length} teams are checked in.`}>
+    <Page title="Teams" note={`${teams.filter((t) => t.checkIn === "confirmed").length} of ${teams.length} teams are checked in${out > 0 ? `, and ${out} ${out === 1 ? "has" : "have"} checked out` : ""}.`}>
       <CheckInLists organizer={false} timeZone={timeZone} />
       <Section title="All teams">
         <div className="flex py-3"><Search value={search} onChange={setSearch} /></div>
@@ -116,7 +118,7 @@ function StaffTeams({ timeZone }: { timeZone: string }) {
           {shown.map((t) => (
             <Row key={t.number}>
               <TeamLink number={t.number} name={t.name} />
-              <div className="basis-64 text-sm text-muted-foreground">{CHECK_IN_WORD[t.checkIn]} · {matchesPlayed(t.played)} · {t.pit ? `Pit ${t.pit}` : "No pit yet"}</div>
+              <div className="basis-64 text-sm text-muted-foreground">{presence(t)} · {matchesPlayed(t.played)} · {t.pit ? `Pit ${t.pit}` : "No pit yet"}</div>
             </Row>
           ))}
         </Rows>
@@ -130,5 +132,5 @@ export default function TeamsPage() {
   const event = useQuery(api.invEvent.publicInfo, {});
   if (me === undefined || event === undefined) return <Loading />;
   const timeZone = event?.timeZone ?? DEFAULT_ZONE;
-  return isOrganizer(me) ? <OrganizerTeams timeZone={timeZone} /> : <StaffTeams timeZone={timeZone} />;
+  return isOrganizer(me) ? <OrganizerTeams timeZone={timeZone} most={event?.mostPeople ?? null} /> : <StaffTeams timeZone={timeZone} />;
 }

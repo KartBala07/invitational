@@ -12,7 +12,7 @@ import { busyTeams, byTurn, nextNumber, playedCounts, suggest, type Busy } from 
 type Ctx = QueryCtx | MutationCtx;
 const MAX_TEAMS = 500;
 
-const isHere = (t: Doc<"invTeams">) => t.status === "accepted" && t.checkIn === "confirmed";
+const isHere = (t: Doc<"invTeams">) => t.status === "accepted" && t.checkIn === "confirmed" && t.checkedOutAt === undefined;
 
 /** Matches played by each team, worked out from the match list and the queue each time, so it can't drift. */
 export async function matchesPlayed(ctx: Ctx): Promise<Map<number, number>> {
@@ -21,7 +21,7 @@ export async function matchesPlayed(ctx: Ctx): Promise<Map<number, number>> {
 
 const vBusy = v.union(v.null(), v.object({ where: v.union(v.literal("onField"), v.literal("queuing"), v.literal("coming")), label: v.string() }));
 
-/** Every accepted team with its turn: the ready list in order first, then the rest by number. */
+/** Every accepted team that hasn't left, with its turn: the ready list in order first, then the rest by number. */
 export const state = query({
   args: {},
   returns: v.object({
@@ -42,7 +42,8 @@ export const state = query({
     ]);
     const played = playedCounts(matches, queue);
     const busy = busyTeams(matches, queue);
-    const teams = accepted.map((t) => ({
+    // A team that has left can't be marked or chosen, so it isn't listed.
+    const teams = accepted.filter((t) => t.checkedOutAt === undefined).map((t) => ({
       number: t.number, name: t.name, isHere: isHere(t), played: played.get(t.number) ?? 0,
       readyAt: isHere(t) ? t.readyAt ?? null : null, busy: busy.get(t.number) ?? null,
     }));
@@ -66,7 +67,7 @@ export const setReady = mutation({
     const team = await findTeam(ctx, teamNumber);
     if (!team) fail("NOT_FOUND", "That team isn't on the list.");
     if (ready && team.status !== "accepted") fail("NOT_READY", `Team ${teamNumber} isn't accepted.`);
-    if (ready && !isHere(team)) fail("NOT_READY", `Check in Team ${teamNumber} first.`);
+    if (ready && !isHere(team)) fail("NOT_READY", team.checkedOutAt === undefined ? `Check in Team ${teamNumber} first.` : `Team ${teamNumber} has checked out. Undo that on its page first.`);
     if ((team.readyAt !== undefined) === ready) return null;
     await ctx.db.patch("invTeams", team._id, { readyAt: ready ? Date.now() : undefined });
     await logHistory(ctx, me, ready ? "Marked a team ready to play" : "Took a team off the ready list", `Team ${teamNumber}`);

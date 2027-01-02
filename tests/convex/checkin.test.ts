@@ -183,7 +183,7 @@ describe("staff", () => {
     await t.mutation(api.invCheckIn.submit, form(token, 9999));
     const waiting = await queuer.as.query(api.invCheckIn.waiting, {});
     const look = await queuer.as.query(api.invCheckIn.needsLook, {});
-    const keys = ["headcount", "id", "needs", "submittedAt", "teamName", "teamNumber", "teamStatus"];
+    const keys = ["headcount", "id", "needs", "pit", "submittedAt", "teamName", "teamNumber", "teamStatus"];
     for (const list of [waiting, look]) { expect(list).toHaveLength(1); expect(Object.keys(list[0]!).sort()).toEqual(keys); }
     expect(JSON.stringify([waiting, look])).not.toMatch(/Casey|-0142/);
     const args = { checkInId: waiting[0]!.id };
@@ -271,6 +271,7 @@ test("queuers and signed-out callers are refused by every organizer function; si
   const anyStaff = (c: Pick<T, "query" | "mutation">) => [
     () => c.query(api.invCheckIn.waiting, {}), () => c.query(api.invCheckIn.needsLook, {}),
     () => c.mutation(api.invCheckIn.confirm, { checkInId }), () => c.mutation(api.invCheckIn.checkInAtDesk, { teamNumber: 9991 }),
+    () => c.mutation(api.invCheckIn.checkOut, { teamNumber: 9991 }), () => c.mutation(api.invCheckIn.undoCheckOut, { teamNumber: 9991 }),
   ];
   for (const call of organizerOnly(queuer.as)) await expect(call()).rejects.toThrow(/NOT_ALLOWED/);
   for (const call of [...organizerOnly(t), ...anyStaff(t)]) await expect(call()).rejects.toThrow(/NOT_SIGNED_IN/);

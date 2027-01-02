@@ -108,11 +108,17 @@ export const get = query({
     if (!over && now < event.endsAt && (!notStarted(queue) || queue.played.length > 0)) {
       const played = await matchesPlayed(ctx);
       const accepted = await ctx.db.query("invTeams").withIndex("by_status", (q) => q.eq("status", "accepted")).take(MAX_TEAMS);
-      const none = accepted.filter((t) => !played.has(t.number)).map((t) => t.number).sort((a, b) => a - b);
+      const none = accepted.filter((t) => !played.has(t.number) && t.checkedOutAt === undefined).map((t) => t.number).sort((a, b) => a - b);
       if (none.length > 0) add("not-played", `${none.length} ${none.length === 1 ? "team hasn't" : "teams haven't"} played yet`, `Team ${some(none, 12)}`, "queue");
     }
 
     if (me.role !== "queuer") {
+      const most = event.mostPeople;
+      if (most !== undefined && !over) {
+        const here = await ctx.db.query("invTeams").withIndex("by_status", (q) => q.eq("status", "accepted")).take(MAX_TEAMS);
+        const big = here.filter((t) => t.checkIn === "confirmed" && t.checkedOutAt === undefined && (t.headcount ?? 0) > most).sort((a, b) => a.number - b.number);
+        if (big.length > 0) add("too-many", `${big.length} ${big.length === 1 ? "team has" : "teams have"} more than ${most} people`, some(big.map((t) => `Team ${t.number} has ${t.headcount}`)), "teams");
+      }
       const tvs = await ctx.db.query("invTvs").order("desc").take(100);
       for (const tv of tvs) {
         if (tv.revokedAt === undefined && tv.expiresAt > now && (tv.lastSeenAt ?? tv.approvedAt) < now - TV_QUIET) {

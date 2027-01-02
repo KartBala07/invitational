@@ -202,7 +202,7 @@ describe("who can see what", () => {
     await addTeam(t, 9992, { status: "requested" });
     await org.mutation(api.invTeams.setContact, { teamId, ...contact });
     const list = await queuer.query(api.invTeams.staffList, {});
-    expect(list).toEqual([{ number: 9991, name: "Team name 9991", headcount: null, pit: null, played: 0, checkIn: "none" }]);
+    expect(list).toEqual([{ number: 9991, name: "Team name 9991", headcount: null, pit: null, played: 0, checkIn: "none", checkedOut: false }]);
     expect(JSON.stringify(await org.query(api.invTeams.list, {}))).not.toMatch(/Robin|-0142|SECRET/);
   });
   test("queuers and signed-out callers are refused by every organizer function", async () => {

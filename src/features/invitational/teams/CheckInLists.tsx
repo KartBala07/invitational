@@ -7,6 +7,8 @@ import { api } from "../../../../convex/_generated/api";
 import { clock } from "../shared/time";
 import { Confirm, Empty, Loading, Notice, Row, Rows, Section, Status } from "../shared/ui";
 import { useAct } from "../shared/useAct";
+import { CheckInButton } from "./CheckInButton";
+import { overLimit } from "./words";
 
 type CheckIn = FunctionReturnType<typeof api.invCheckIn.waiting>[number];
 
@@ -22,6 +24,7 @@ function CheckInRow({ row, organizer, timeZone, look }: { row: CheckIn; organize
   const confirm = useMutation(api.invCheckIn.confirm);
   const dismiss = useMutation(api.invCheckIn.dismiss);
   const attach = useMutation(api.invCheckIn.attachToTeam);
+  const event = useQuery(api.invEvent.publicInfo, {});
   const { act, busy, error } = useAct();
   const [showContact, setShowContact] = useState(false);
   const [asking, setAsking] = useState(false);
@@ -34,13 +37,14 @@ function CheckInRow({ row, organizer, timeZone, look }: { row: CheckIn; organize
       <div className="min-w-0 flex-1 basis-60">
         <p className="font-medium">Team {row.teamNumber}{row.teamName && ` · ${row.teamName}`}</p>
         <p>{row.headcount} people · sent {clock(row.submittedAt, timeZone)}</p>
+        {organizer && overLimit(row.headcount, event?.mostPeople) && <p><Status attention>{overLimit(row.headcount, event?.mostPeople)}</Status></p>}
         {look && <Status attention>{why}</Status>}
         {row.needs && <p className="whitespace-pre-line">Needs: {row.needs}</p>}
         {showContact && <ContactLine id={row.id} />}
         <Notice>{error}</Notice>
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        {!look && <Button disabled={busy} onClick={() => void act(() => confirm({ checkInId: row.id }))}>{busy ? "Confirming…" : "Confirm they’re here"}</Button>}
+        {!look && <CheckInButton number={row.teamNumber} pit={row.pit} send={(pit) => confirm({ checkInId: row.id, ...pit })}>Confirm they’re here</CheckInButton>}
         {look && organizer && (
           <form className="flex items-center gap-2" onSubmit={match}>
             <Input aria-label={`Right team number for the check-in sent as ${row.teamNumber}`} className="w-28" inputMode="numeric" maxLength={5} placeholder={accepted ? String(row.teamNumber) : "Right team"} value={right} onChange={(e) => setRight(e.target.value)} />

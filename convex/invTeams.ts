@@ -85,7 +85,7 @@ export const list = query({
     teamCap: v.number(), more: v.boolean(),
     teams: v.array(v.object({
       id: v.id("invTeams"), number: v.number(), name: v.string(), status: vTeamStatus, headcount: v.union(v.number(), v.null()),
-      pit: v.union(v.string(), v.null()), feeReceived: v.boolean(), formsReceived: v.boolean(), checkIn: vCheckIn, played: v.number(),
+      pit: v.union(v.string(), v.null()), feeReceived: v.boolean(), formsReceived: v.boolean(), checkIn: vCheckIn, checkedOut: v.boolean(), played: v.number(),
     })),
   }),
   handler: async (ctx) => {
@@ -97,7 +97,7 @@ export const list = query({
       more: groups.some((g) => g.length > PER_STATUS),
       teams: groups.flatMap((g) => g.slice(0, PER_STATUS)).map((t) => ({
         id: t._id, number: t.number, name: t.name, status: t.status, headcount: t.headcount ?? null, pit: t.pit ?? null,
-        feeReceived: t.feeReceived, formsReceived: t.formsReceived, checkIn: t.checkIn, played: played.get(t.number) ?? 0,
+        feeReceived: t.feeReceived, formsReceived: t.formsReceived, checkIn: t.checkIn, checkedOut: t.checkedOutAt !== undefined, played: played.get(t.number) ?? 0,
       })).sort(byTeamNumber),
     };
   },
@@ -107,13 +107,13 @@ export const list = query({
 export const staffList = query({
   args: {},
   returns: v.array(v.object({
-    number: v.number(), name: v.string(), headcount: v.union(v.number(), v.null()), pit: v.union(v.string(), v.null()), checkIn: vCheckIn, played: v.number(),
+    number: v.number(), name: v.string(), headcount: v.union(v.number(), v.null()), pit: v.union(v.string(), v.null()), checkIn: vCheckIn, checkedOut: v.boolean(), played: v.number(),
   })),
   handler: async (ctx) => {
     await requireQueuer(ctx);
     const played = await matchesPlayed(ctx);
     return (await byStatus(ctx, "accepted")).map((t) => ({
-      number: t.number, name: t.name, headcount: t.headcount ?? null, pit: t.pit ?? null, checkIn: t.checkIn, played: played.get(t.number) ?? 0,
+      number: t.number, name: t.name, headcount: t.headcount ?? null, pit: t.pit ?? null, checkIn: t.checkIn, checkedOut: t.checkedOutAt !== undefined, played: played.get(t.number) ?? 0,
     })).sort(byTeamNumber);
   },
 });
@@ -126,7 +126,7 @@ export const get = query({
   returns: v.union(v.null(), v.object({
     id: v.id("invTeams"), number: v.number(), name: v.string(), status: vTeamStatus, requestedAt: v.number(),
     headcount: v.union(v.number(), v.null()), needs: v.string(), notes: v.string(), pit: v.string(),
-    feeReceived: v.boolean(), formsReceived: v.boolean(), checkIn: vCheckIn, checkedInAt: v.union(v.number(), v.null()),
+    feeReceived: v.boolean(), formsReceived: v.boolean(), checkIn: vCheckIn, checkedInAt: v.union(v.number(), v.null()), checkedOut: v.boolean(),
     contacts: v.array(v.object({
       id: v.id("invContacts"), name: vMaybe, email: vMaybe, phone: vMaybe, readable: v.boolean(), fromCheckIn: v.boolean(),
     })),
@@ -145,7 +145,7 @@ export const get = query({
     return {
       id: t._id, number: t.number, name: t.name, status: t.status, requestedAt: t.requestedAt,
       headcount: t.headcount ?? null, needs: t.needs ?? "", notes: t.notes ?? "", pit: t.pit ?? "",
-      feeReceived: t.feeReceived, formsReceived: t.formsReceived, checkIn: t.checkIn, checkedInAt: t.checkedInAt ?? null, contacts,
+      feeReceived: t.feeReceived, formsReceived: t.formsReceived, checkIn: t.checkIn, checkedInAt: t.checkedInAt ?? null, checkedOut: t.checkedOutAt !== undefined, contacts,
     };
   },
 });

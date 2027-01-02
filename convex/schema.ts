@@ -17,6 +17,8 @@ export default defineSchema({
     date: v.string(), // YYYY-MM-DD, local to timeZone
     timeZone: v.string(),
     teamCap: v.number(),
+    /** Most people a team should bring. Missing means no limit. Going over only warns. */
+    mostPeople: v.optional(v.number()),
     arrivalInfo: v.string(), // "Where to go" text shown after check-in
     registrationOpen: v.boolean(),
     startsAt: v.number(), // local midnight at the start of the day
@@ -67,6 +69,8 @@ export default defineSchema({
     /** none: not here. phone: the team says it is here. confirmed: staff met them. */
     checkIn: v.union(v.literal("none"), v.literal("phone"), v.literal("confirmed")),
     checkedInAt: v.optional(v.number()),
+    /** Left for the day. Missing for a team that is still here or never came. */
+    checkedOutAt: v.optional(v.number()),
     /** On the ready list since then. Only counts while the team is accepted and here. */
     readyAt: v.optional(v.number()),
   })

@@ -18,15 +18,21 @@ const findQueue = (ctx: Ctx) => ctx.db.query("invQueue").withIndex("by_key", (q)
 
 export async function getQueue(ctx: Ctx): Promise<Queue> {
   const row = await findQueue(ctx);
-  return { version: row?.version ?? 0, onField: row?.onField, queuing: row?.queuing, finished: row?.finished ?? false, played: row?.played ?? [] };
+  // A queue saved before the played list existed works it out from its steps.
+  const played = row?.played ?? (row ? await playedSoFar(ctx, row) : []);
+  return { version: row?.version ?? 0, onField: row?.onField, queuing: row?.queuing, finished: row?.finished ?? false, played };
+}
+
+async function playedSoFar(ctx: Ctx, state: rules.QueueState): Promise<number[]> {
+  const steps = await ctx.db.query("invQueueSteps").withIndex("by_version").take(MAX_STEPS + 50);
+  return [...rules.playedOrders(state, steps.map((s) => s.before))];
 }
 
 /** Save the queue under a new version. Phones still showing the old one can't change it. Save or delete the step first. */
 export async function saveQueue(ctx: MutationCtx, state: rules.QueueState, newVersion?: number): Promise<number> {
   const row = await findQueue(ctx);
   const version = newVersion ?? (row?.version ?? 0) + 1;
-  const steps = await ctx.db.query("invQueueSteps").withIndex("by_version").take(MAX_STEPS + 50);
-  const played = [...rules.playedOrders(state, steps.map((s) => s.before))];
+  const played = await playedSoFar(ctx, state);
   // Named one by one: a missing field must clear the saved one.
   const value = { version, onField: state.onField, queuing: state.queuing, finished: state.finished, played, updatedAt: Date.now() };
   if (row) await ctx.db.patch("invQueue", row._id, value);

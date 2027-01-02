@@ -34,7 +34,7 @@ export default function RegisterPage() {
       <form className="max-w-md" onSubmit={(e) => void send(e)}>
         <Field label="Team number" inputMode="numeric" autoComplete="off" required maxLength={5} value={form.teamNumber} onChange={(e) => set({ teamNumber: e.target.value })} />
         <Field label="Team name" autoComplete="off" required maxLength={80} value={form.teamName} onChange={(e) => set({ teamName: e.target.value })} />
-        <Field label="About how many people will come?" inputMode="numeric" autoComplete="off" required maxLength={3} value={form.headcount} onChange={(e) => set({ headcount: e.target.value })} />
+        <Field label="About how many people will come?" {...(event.mostPeople === null ? {} : { hint: `Please bring ${event.mostPeople} at most.` })} inputMode="numeric" autoComplete="off" required maxLength={3} value={form.headcount} onChange={(e) => set({ headcount: e.target.value })} />
         <fieldset>
           <legend className="mb-1 font-medium">Adult contact</legend>
           <p className="mb-3 text-muted-foreground">Adults’ details only, please. Only the organizers see them, and they’re deleted 30 days after the event.</p>

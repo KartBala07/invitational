@@ -6,12 +6,14 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
 import { api } from "../../../../convex/_generated/api";
+import { matchName } from "../../../../convex/invLib/matches";
 import { dayAndClock } from "../shared/time";
 import { Confirm, Empty, Field, Loading, Notice, Page, Row, Rows, Section, Status } from "../shared/ui";
 import { useAct } from "../shared/useAct";
 import { isOrganizer, useMe } from "../shared/useMe";
 import { TeamLinkSection } from "./TeamLinkSection";
-import { CHECK_IN_WORD, STATUS_WORD, type TeamStatus } from "./words";
+import { CheckInButton } from "./CheckInButton";
+import { STATUS_WORD, overLimit, people, presence, type TeamStatus } from "./words";
 
 type Team = NonNullable<FunctionReturnType<typeof api.invTeams.get>>;
 type Contact = Team["contacts"][number];
@@ -47,19 +49,28 @@ function StatusSection({ team }: { team: Team }) {
   );
 }
 
-function CheckInRow({ number, accepted, checkIn, organizer, detail }: {
-  number: number; accepted: boolean; checkIn: Team["checkIn"]; organizer: boolean; detail?: string;
+function CheckInRow({ team, accepted, organizer, detail }: {
+  team: { number: number; checkIn: Team["checkIn"]; checkedOut: boolean; pit: string | null }; accepted: boolean; organizer: boolean; detail?: string;
 }) {
+  const { number, checkIn, checkedOut } = team;
   const checkInAtDesk = useMutation(api.invCheckIn.checkInAtDesk);
   const undo = useMutation(api.invCheckIn.undoCheckIn);
+  const checkOut = useMutation(api.invCheckIn.checkOut);
+  const undoCheckOut = useMutation(api.invCheckIn.undoCheckOut);
   const { act, busy, error } = useAct();
+  const [stillIn, setStillIn] = useState<string[]>([]);
+  const leave = async () => { const answer = await act(() => checkOut({ teamNumber: number })); if (answer) setStillIn(answer.stillIn); };
   const [asking, setAsking] = useState(false);
   return (
     <Row attention={checkIn === "phone"}>
-      <div className="min-w-0 flex-1 basis-52"><p>{CHECK_IN_WORD[checkIn]}</p>{detail && <p className="text-muted-foreground">{detail}</p>}<Notice>{error}</Notice></div>
+      <div className="min-w-0 flex-1 basis-52"><p>{presence(team)}</p>{detail && <p className="text-muted-foreground">{detail}</p>}<Notice>{error}</Notice>
+        {checkedOut && stillIn.length > 0 && <Notice>{`Still in ${stillIn.map(matchName).join(", ")}. ${organizer ? "Change it on the Matches page, or on the Queue page once it's queuing." : "Tell an organizer, or change it on the Queue page once it's queuing."}`}</Notice>}
+      </div>
       {checkIn !== "confirmed" && accepted && (
-        <Button disabled={busy} onClick={() => void act(() => checkInAtDesk({ teamNumber: number }))}>{busy ? "Saving…" : checkIn === "phone" ? "Confirm they’re here" : "Check in"}</Button>
+        <CheckInButton number={number} pit={team.pit} send={(pit) => checkInAtDesk({ teamNumber: number, ...pit })}>{checkIn === "phone" ? "Confirm they’re here" : "Check in"}</CheckInButton>
       )}
+      {checkIn === "confirmed" && !checkedOut && <Button variant="outline" disabled={busy} onClick={() => void leave()}>Check out</Button>}
+      {checkedOut && <Button variant="outline" disabled={busy} onClick={() => void act(() => undoCheckOut({ teamNumber: number }))}>Undo check-out</Button>}
       {checkIn !== "none" && organizer && <Button variant="ghost" disabled={busy} onClick={() => setAsking(true)}>Undo check-in</Button>}
       <Confirm
         open={asking} title={`Undo check-in for Team ${number}?`} body="The team will show as not here, and can check in again." action="Undo check-in"
@@ -95,7 +106,7 @@ function Checklist({ team, timeZone }: { team: Team; timeZone: string }) {
             <Button type="submit" variant="outline" disabled={busy || pit === null || pit === team.pit}>Save pit</Button>
           </form>
         </Row>
-        <CheckInRow number={team.number} accepted={team.status === "accepted"} checkIn={team.checkIn} organizer detail={team.checkedInAt === null ? undefined : `Since ${dayAndClock(team.checkedInAt, timeZone)}`} />
+        <CheckInRow team={team} accepted={team.status === "accepted"} organizer detail={team.checkedInAt === null ? undefined : `Since ${dayAndClock(team.checkedInAt, timeZone)}`} />
       </Rows>
       <Notice>{error}</Notice>
     </Section>
@@ -117,8 +128,11 @@ function Details({ team }: { team: Team }) {
     setTyped({});
     setSaved(true);
   };
+  const event = useQuery(api.invEvent.publicInfo, {});
+  const over = overLimit(team.headcount, event?.mostPeople);
   return (
     <Section title="Details">
+      {over && <p className="pt-3"><Status attention>{people(team.headcount ?? 0)}. {over}.</Status></p>}
       <form className="max-w-md pt-4" onSubmit={(e) => void send(e)}>
         <Field label="Team name" autoComplete="off" required maxLength={80} disabled={busy} value={typed.name ?? team.name} onChange={(e) => set({ name: e.target.value })} />
         <Field label="Number of people" inputMode="numeric" autoComplete="off" maxLength={3} disabled={busy} value={typed.headcount ?? String(team.headcount ?? "")} onChange={(e) => set({ headcount: e.target.value })} />
@@ -213,9 +227,9 @@ function StaffTeam({ number }: { number: number }) {
   return (
     <Page title={`Team ${team.number}`} note={team.name} actions={<Back />}>
       <Rows className="border-y">
-        <CheckInRow number={team.number} accepted checkIn={team.checkIn} organizer={false} />
+        <CheckInRow team={team} accepted organizer={false} />
         <Row>{team.pit ? `Pit ${team.pit}` : "No pit yet"}</Row>
-        <Row>{team.headcount === null ? "We don’t know how many people are coming" : `${team.headcount} people`}</Row>
+        <Row>{team.headcount === null ? "We don’t know how many people are coming" : people(team.headcount)}</Row>
       </Rows>
     </Page>
   );

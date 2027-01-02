@@ -162,3 +162,12 @@ test("Home says which teams haven't played, once the first match has been called
   await step("undo"); await step("undo");
   expect(await item()).toBeUndefined();
 });
+
+test("a queue saved by an older version, with no played list, still counts right", async () => {
+  await mark(9981, 9982);
+  await make([9981]); await make([9982]);
+  await step("callNext"); await step("callNext"); await step("callNext"); // 1 has left the field, 2 is on it
+  await t.run(async (ctx) => { await ctx.db.patch("invQueue", (await ctx.db.query("invQueue").first())!._id, { played: undefined }); });
+  expect(await played()).toEqual({ 9981: 1, 9982: 1 });
+  expect((await team(9981)).busy).toBeNull();
+});
