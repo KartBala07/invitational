@@ -5,7 +5,7 @@ import tseslint from "typescript-eslint";
 export default tseslint.config(
   { ignores: ["eslint.config.js", "dist", "dist-demo", "node_modules", "convex/_generated", ".claude", "src/components/ui", ".convex"] },
   ...tseslint.configs.recommendedTypeChecked,
-  { languageOptions: { parserOptions: { projectService: { allowDefaultProject: ["eslint.config.js"] }, tsconfigRootDir: import.meta.dirname } } },
+  { languageOptions: { parserOptions: { projectService: { allowDefaultProject: ["eslint.config.js", "public/*.js"] }, tsconfigRootDir: import.meta.dirname } } },
   ...convex.configs.recommended,
   { files: ["src/**/*.{ts,tsx}"], ...hooks.configs.flat.recommended },
   {

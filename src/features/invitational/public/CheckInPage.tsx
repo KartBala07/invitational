@@ -1,5 +1,6 @@
 import { useMutation, useQuery } from "convex/react";
 import { useState, type FormEvent } from "react";
+import { CheckIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { api } from "../../../../convex/_generated/api";
@@ -26,8 +27,9 @@ export default function CheckInPage() {
   if (result?.status === "done") {
     return (
       <Page title="You're checked in">
+        <span aria-hidden="true" className="mb-5 grid size-20 animate-in place-items-center rounded-3xl bg-lime text-black shadow-[0_18px_30px_-16px_rgb(20_110_12/0.8)] duration-500 zoom-in-50"><CheckIcon className="size-11" /></span>
         <p className="text-lg whitespace-pre-line wrap-anywhere">{result.arrivalInfo}</p>
-        <p className="mt-4">Please see the pit desk when you arrive, so we can finish checking you in.</p>
+        <p className="panel mt-5 p-4">Please see the pit desk when you arrive, so we can finish checking you in.</p>
       </Page>
     );
   }

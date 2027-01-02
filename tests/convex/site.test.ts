@@ -7,10 +7,11 @@ const CLOUD = "https://test.convex.cloud";
 const HTML = "text/html; charset=utf-8";
 const FILES: Record<string, [type: string, body: string]> = {
   "/index.html": [HTML, "the app"],
+  "/visit.html": [HTML, "the visitors' site"],
   "/tv.html": [HTML, "the tv"],
   "/assets/index-D3LP_ukt.js": ["text/javascript; charset=utf-8", "the script"],
   "/assets/tv-108d65aad3.js": ["text/javascript; charset=utf-8", "the tv script"],
-  "/favicon.svg": ["image/svg+xml", "<svg/>"],
+  "/favicon.png": ["image/png", "icon"],
 };
 let t: T;
 let storage = new Map<string, string>();
@@ -45,7 +46,9 @@ afterEach(() => { vi.unstubAllGlobals(); });
 
 describe("pages", () => {
   test.each([
-    ["/", "the app", "app"], ["/index.html", "the app", "app"], ["/teams/9991", "the app", "app"], ["/c", "the app", "app"],
+    ["/", "the app", "app"], ["/index.html", "the app", "app"], ["/teams/9991", "the app", "app"], ["/signin", "the app", "app"],
+    ["/c", "the visitors' site", "app"], ["/c/", "the visitors' site", "app"], ["/C", "the visitors' site", "app"], ["/t", "the visitors' site", "app"],
+    ["/register", "the visitors' site", "app"], ["/event", "the visitors' site", "app"], ["/cc", "the app", "app"], ["/app/teams", "the app", "app"],
     ["/tv", "the tv", "tv"], ["/tv/", "the tv", "tv"], ["/TV", "the tv", "tv"], ["/%74v", "the tv", "tv"], ["/tv.html", "the tv", "tv"], ["/tvs", "the app", "app"],
   ] as const)("%s", async (path, body, kind) => {
     await upload();
@@ -70,7 +73,7 @@ test("files with a content hash are kept for good, others are checked each time"
   expect((await t.fetch("/tv?v=b2")).headers.get("Cache-Control")).toBe("private, max-age=60");
   expect((await t.fetch("/tv")).headers.get("Cache-Control")).toContain("must-revalidate");
   expect((await t.fetch("/?v=b2")).headers.get("Cache-Control")).toContain("must-revalidate");
-  const icon = await t.fetch("/favicon.svg");
+  const icon = await t.fetch("/favicon.png");
   expect(icon.headers.get("Cache-Control")).not.toContain("immutable");
   // A page shown for an unknown address must never be kept for good.
   expect((await t.fetch("/assets/index-D3LP_ukt")).headers.get("Cache-Control")).not.toContain("immutable");

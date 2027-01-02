@@ -33,6 +33,11 @@ export function liveChecks(siteUrl: string, cloudUrl: string): Check[] {
       const reply = await get(siteUrl + script);
       need(reply.status === 200 && (reply.headers.get("Content-Type") ?? "").includes("javascript"), "its script doesn't load");
     } },
+    { name: "The visitors' website loads", run: async (get) => {
+      const html = await needPage(await get(`${siteUrl}/c`), "app", cloudUrl);
+      need(html.includes('id="root"'), "isn't this app");
+      need(html !== await (await get(`${siteUrl}/`)).text(), "is the team's app, not the visitors' website");
+    } },
     { name: "The TV page loads", run: async (get) => {
       const html = await needPage(await get(`${siteUrl}/tv`), "tv");
       need(!html.includes('id="root"'), "is the app's page, not the TV page");

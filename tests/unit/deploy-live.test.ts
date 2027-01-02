@@ -34,6 +34,7 @@ const page = (kind: "app" | "tv", body: string) => new Response(body, { headers:
 const good: Record<string, () => Response> = {
   "/": () => page("app", '<div id="root"></div><script type="module" crossorigin src="/assets/index-abc.js"></script>'),
   "/assets/index-abc.js": () => new Response("1", { headers: { "Content-Type": "text/javascript; charset=utf-8" } }),
+  "/c": () => page("app", '<div id="root"></div><script type="module" crossorigin src="/assets/visit-abc.js"></script>'),
   "/tv": () => page("tv", "<p>TV</p>"),
   "/api/tv/pair/start": () => jsonReply({ code: "ABC234" }),
   "/api/health": () => jsonReply({ ok: true }),
@@ -63,6 +64,7 @@ describe("the live check", () => {
   test.each([
     ["The app loads", { "/": () => new Response("<html>", { headers: { "Content-Type": "text/html" } }) }],
     ["The app loads", { "/assets/index-abc.js": () => jsonReply({}, 404) }],
+    ["The visitors' website loads", { "/c": good["/"]! }],
     ["The TV page loads", { "/tv": good["/"]! }],
     ["A TV gets a pairing code", { "/api/tv/pair/start": () => jsonReply({ code: "abc" }) }],
     ["Health is good", { "/api/health": () => jsonReply({ ok: false }, 503) }],

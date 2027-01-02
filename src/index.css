@@ -3,9 +3,13 @@
 @import "./shadcn.css";
 @import "@fontsource-variable/geist";
 
-@custom-variant dark (@media (prefers-color-scheme: dark));
+/* public/theme.js puts "dark" on <html>. Paper is always light. */
+@custom-variant dark { @media not print { &:where(.dark, .dark *) { @slot; } } }
 
 @theme inline {
+    --color-lime: #3dd52e;
+    --color-here: var(--here);
+    --color-here-border: var(--here-border);
     --color-attention: var(--attention);
     --color-attention-bg: var(--attention-bg);
     --color-alliance-red: var(--alliance-red);
@@ -43,7 +47,7 @@
    "attention" is ours: a tinted row for something a person must act on.
    --input and --ring are darker than the theme's, so boxes and focus reach 3:1 against the page. */
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
   --radius: 0.625rem;
   --background: oklch(1 0 0); --foreground: oklch(0.145 0 0);
   --card: oklch(1 0 0); --card-foreground: oklch(0.145 0 0);
@@ -56,9 +60,12 @@
   --border: oklch(0.922 0 0); --input: oklch(0.64 0 0); --ring: oklch(0.205 0 0);
   --attention: #92400e; --attention-bg: #fffbeb;
   --alliance-red: #b91c1c; --alliance-blue: #1d4ed8;
+  --here: #eefbec; --here-border: #7fce75;
+  --lift: 0 1px 2px rgb(0 0 0 / 5%), 0 14px 30px -18px rgb(0 0 0 / 25%);
 }
-@media (prefers-color-scheme: dark) {
-  :root {
+@media not print {
+  .dark {
+    color-scheme: dark;
     --background: oklch(0.145 0 0); --foreground: oklch(0.985 0 0);
     --card: oklch(0.205 0 0); --card-foreground: oklch(0.985 0 0);
     --popover: oklch(0.205 0 0); --popover-foreground: oklch(0.985 0 0);
@@ -69,7 +76,9 @@
     --destructive: oklch(0.704 0.191 22.216);
     --border: oklch(1 0 0 / 10%); --input: oklch(0.55 0 0); --ring: oklch(0.87 0 0);
     --attention: #fcd34d; --attention-bg: #2b2410;
-    --alliance-red: #fca5a5; --alliance-blue: #93c5fd;
+    --alliance-red: #f87171; --alliance-blue: #6f9bff;
+    --here: #12230f; --here-border: #2f7326;
+    --lift: inset 0 1px 0 rgb(255 255 255 / 5%), 0 18px 36px -18px #000;
   }
 }
 
@@ -97,7 +106,14 @@
     .bar-space { padding-bottom: 0; }
     html:has(.bottom-bar) { scroll-padding-bottom: 0; }
   }
+  /* A raised panel, for the one thing on a page that matters most. */
+  .panel { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-xl); box-shadow: var(--lift); }
+  .float { animation: float 7s ease-in-out infinite; }
+  .signal { animation: signal 6s linear infinite; }
   @media (prefers-reduced-motion: reduce) {
-    *, ::before, ::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+    *, ::before, ::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; animation-delay: 0s !important; transition-duration: 0.01ms !important; }
   }
 }
+
+@keyframes float { 50% { transform: translateY(-8px); } }
+@keyframes signal { from { stroke-dashoffset: 105; } to { stroke-dashoffset: 5; } }

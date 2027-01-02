@@ -32,7 +32,7 @@ export default function SignInPage() {
   if (entering) return <Entering />;
   if (me === undefined) return <Loading />;
   return (
-    <Page title="Sign in" note="For event staff. Teams don't need an account.">
+    <Page title="Citrus Invitational" note="For 1678 team members. Sign in to run the event.">
       {local && <Button className="mb-8" disabled={busy} onClick={openLocal}>Open without signing in</Button>}
       <form
         className="max-w-md"
@@ -62,7 +62,7 @@ export default function SignInPage() {
         </div>
       </form>
       <p className="mt-6 max-w-prose text-muted-foreground">
-        {withCode ? "Lost your code? Ask an organizer for a new one." : "Forgot your password? Ask an owner to invite you again."}
+        {withCode ? "Lost your code? Ask an organizer for a new one." : "No account yet? Ask an organizer for an invite link. Forgot your password? Ask an owner to invite you again."}
       </p>
       {setup?.open && <p className="mt-4">New here? <Link className="inline-flex min-h-11 items-center underline" to="/setup">Set up the first owner account</Link></p>}
     </Page>
