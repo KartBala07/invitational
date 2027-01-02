@@ -9,6 +9,7 @@
 import { components } from "./_generated/api";
 import { env, httpAction } from "./_generated/server";
 import { securityHeaders, type PageKind } from "./invLib/headers";
+import { isVisitorPath } from "./invLib/sites";
 
 const REVALIDATE = "public, max-age=0, must-revalidate";
 const FOREVER = "public, max-age=31536000, immutable";
@@ -25,6 +26,7 @@ export function fileFor(pathname: string): string | null {
   if (path.length > MAX_PATH) return null;
   if (path === "/" || path === "") return "/index.html";
   if (/^\/tv\/?$/i.test(path)) return "/tv.html"; // typed on a TV remote, so capitals are fine
+  if (isVisitorPath(path)) return "/visit.html";
   // No app page lives under /api or has a name starting with a dot. Without this they'd get the app's page.
   if (/^\/api(\/|$)/i.test(path) || /\/\./.test(path)) return null;
   return path;

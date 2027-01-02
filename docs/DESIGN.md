@@ -50,6 +50,21 @@ The TV page calls `POST /api/tv/pair/start` and gets a six-character code to sho
 
 The event has a date and a time zone. Blocks and shifts are minutes after local midnight, so moving the date moves the day. Every page shows event time, not phone time.
 
+## Two websites
+
+One server, two websites built from this repository:
+
+| Website | Page file | Addresses | For |
+| --- | --- | --- | --- |
+| Team app | `index.html`, `src/main.tsx` | `/`, `/signin`, `/join`, `/setup`, `/app/*` | Team members, signed in |
+| Visitors | `visit.html`, `src/visit.tsx` | `/c` (QR code), `/register`, `/t`, `/event` | Visiting teams, no account |
+
+`convex/invLib/sites.ts` decides which addresses are for visitors. The visitors' website contains no team page and no link to one (`tests/unit/two-sites.test.ts`). What they send reaches the team app at once. The server checks every call, whichever website it comes from.
+
 ## Look
 
-The same as the team's other apps: the neutral palette, Geist font, shadcn/ui on Base UI and the shared header from the **public** `frc1678/grove-sdk` theme, written fresh here. No code from a private repository. Plain rows, thin lines, status in words, 44 px targets. A tinted row marks something a person must act on. Light and dark follow the device.
+Neutral white and near-black, Geist font, shadcn/ui on Base UI, thin lines, plain rows, status in words, 44 px targets, written fresh here. Lime green is used for the logo, for teams that are here and for progress. One raised panel on a page marks what matters most. A tinted row marks something a person must act on.
+
+- **Theme:** Light, Dark or System, in the menu and on the sign-in and visitors' pages. `public/theme.js` applies it before the first draw. Printing is always light. The TV is always dark.
+- **Logo:** only the team's Lime, in lime green, black or white. Never stretched, and tilted by 20° or not at all.
+- **Motion:** short entrances, and signals along the circuit tracks. It stops when the device asks for less motion.

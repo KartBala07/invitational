@@ -24,7 +24,7 @@ test("the menu closes on any tap in it, and stays closed after Back", async () =
     const link = [...menu()!.querySelectorAll("a")].find((a) => a.textContent === name)!;
     await userEvent.click(link);
   };
-  await tap("Today"); // the page already open
+  await tap("Home"); // the page already open
   expect(menu()).toBeNull();
   await userEvent.click(screen.getByRole("button", { name: "Menu" }));
   await userEvent.click(screen.getByText("Today page")); // beside the menu
@@ -35,4 +35,18 @@ test("the menu closes on any tap in it, and stays closed after Back", async () =
   await act(() => router.navigate(-1));
   expect(screen.getByText("Today page")).toBeTruthy();
   expect(menu()).toBeNull();
+});
+
+test("picking a theme keeps the menu open, is remembered, and tells theme.js", async () => {
+  const told = vi.fn();
+  window.addEventListener("themechange", told);
+  const router = createMemoryRouter([{ path: "/app", element: <StaffLayout />, children: [{ path: "today", element: <p>Home page</p> }] }], { initialEntries: ["/app/today"] });
+  render(<RouterProvider router={router} />);
+  await userEvent.click(screen.getByRole("button", { name: "Menu" }));
+  expect(screen.getByRole("button", { name: "System" }).getAttribute("aria-pressed")).toBe("true");
+  await userEvent.click(screen.getByRole("button", { name: "Dark" }));
+  expect(screen.getByRole("button", { name: "Dark" }).getAttribute("aria-pressed")).toBe("true");
+  expect(localStorage.getItem("theme")).toBe("dark");
+  expect(told).toHaveBeenCalledOnce();
+  localStorage.clear();
 });

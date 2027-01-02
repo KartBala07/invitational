@@ -8,18 +8,18 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
 /** What the header already shows, so a page doesn't say its own name twice. Still read aloud. */
-export const HeaderTitle = createContext<{ title?: string | undefined; inTab: boolean }>({ inTab: false });
+export const HeaderTitle = createContext<{ title?: string | undefined }>({});
 
 /** A page: one heading, an optional line under it, and its main actions. */
 export function Page({ title, note, actions, children }: { title: string; note?: ReactNode; actions?: ReactNode; children: ReactNode }) {
   useEffect(() => { document.title = `${title} · Citrus Invitational HQ`; }, [title]);
   const header = useContext(HeaderTitle);
-  const repeats = header.title !== title ? "" : header.inTab ? "sr-only" : "max-md:min-[20rem]:sr-only";
+  const repeats = header.title === title && "max-md:min-[20rem]:sr-only";
   return (
-    <div className="mx-auto w-full max-w-5xl px-4 py-4">
+    <div className="mx-auto w-full max-w-6xl animate-in px-4 py-4 duration-300 fade-in slide-in-from-bottom-2 sm:py-6">
       <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
-          <h1 className={cn("text-xl font-semibold tracking-tight text-balance wrap-anywhere", repeats)}>{title}</h1>
+          <h1 className={cn("text-2xl font-semibold tracking-tight text-balance wrap-anywhere", repeats)}>{title}</h1>
           {note && <p className="max-w-prose text-sm text-muted-foreground wrap-anywhere">{note}</p>}
         </div>
         {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
@@ -42,7 +42,7 @@ export function Section({ title, actions, children }: { title: string; actions?:
 }
 
 /** Plain rows with thin lines. */
-export const Rows = ({ className, ...props }: ComponentProps<"ul">) => <ul className={cn("divide-y", className)} {...props} />;
+export const Rows = ({ className, ...props }: ComponentProps<"ul">) => <ul className={cn("divide-y border-b", className)} {...props} />;
 export function Row({ className, attention, ...props }: ComponentProps<"li"> & { attention?: boolean }) {
   return (
     <li

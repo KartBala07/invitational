@@ -1,14 +1,17 @@
+import { cn } from "cn";
 import { useMutation, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
+import { CheckIcon } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { Button } from "@/components/ui/button";
 import { api } from "../../../../convex/_generated/api";
 import { matchName } from "../../../../convex/invLib/matches";
+import { CircuitChip } from "../shared/Circuit";
 import { messageFor } from "../shared/errors";
 import { Confirm, Empty, Page, Section } from "../shared/ui";
 import { useAct } from "../shared/useAct";
-import { Waiting } from "../shared/ConnectionNote";
+import { Waiting } from "../shared/Waiting";
 import { useConnection } from "../shared/useConnection";
 import { isOrganizer, useMe } from "../shared/useMe";
 import { JumpPanel } from "./JumpPanel";
@@ -109,29 +112,31 @@ function QueueScreen({ queue, trouble }: { queue: Queue; trouble: string | null 
     // Room at the end of the page for the bar, which never moves.
     <div className="bar-space flex flex-col">
       <Page title="Queue">
-        <div className="mb-4 flex min-h-14 flex-wrap items-center justify-between gap-x-3 border-y">
-          <p><span className="block text-sm text-muted-foreground">On the field</span>{onField ? matchName(onField.label) : "No match"}</p>
+        <div className="mb-4 flex min-h-14 flex-wrap items-center justify-between gap-x-3">
+          <p><span className="text-muted-foreground">On the field</span> <span className="font-semibold">{onField ? matchName(onField.label) : "No match"}</span></p>
           {onField && <Alliances match={onField} />}
         </div>
 
-        <section aria-label="Now queuing" className="mb-6">
-          <p className="text-sm font-medium">Now queuing</p>
+        <section aria-label="Now queuing" className="panel mb-8 p-4 sm:p-5">
+          <div className="mb-3 flex items-center justify-between gap-4">
+            <div className="min-w-0">
+              <p className="text-sm text-muted-foreground">Now queuing</p>
+              {queuing && <h2 key={queuing.order} className="animate-in text-4xl font-semibold tracking-tight duration-300 wrap-anywhere fade-in slide-in-from-bottom-3">{matchName(queuing.label)}</h2>}
+              {queuing && <p className="mt-1 font-medium">{6 - missing.length} of 6 here</p>}
+            </div>
+            {queuing && <CircuitChip here={[...queuing.red, ...queuing.blue].map((t) => t.here)} className="w-26 flex-none drop-shadow-lg" />}
+          </div>
           {queuing ? (
-            <>
-              <h2 className="text-4xl font-bold tracking-tight wrap-anywhere">{matchName(queuing.label)}</h2>
-              <div className="gap-x-8 sm:grid sm:grid-cols-2">
-                {(["red", "blue"] as const).map((side) => (
-                  <div key={side}>
-                    <h3 className={`flex h-8 items-end border-b-2 pb-1 font-semibold ${side === "red" ? "border-alliance-red text-alliance-red" : "border-alliance-blue text-alliance-blue"}`}>
-                      {side === "red" ? "Red" : "Blue"}
-                    </h3>
-                    <ul className="divide-y">
-                      {queuing[side].map((team) => <TeamRow key={team.n} team={team} onTap={(here) => tapHere(queuing.order, team.n, here)} />)}
-                    </ul>
-                  </div>
-                ))}
-              </div>
-            </>
+            <div className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
+              {(["red", "blue"] as const).map((side) => (
+                <div key={side} className="min-w-0">
+                  <h3 className={`mb-2 text-sm font-semibold ${side === "red" ? "text-alliance-red" : "text-alliance-blue"}`}>{side === "red" ? "Red" : "Blue"}</h3>
+                  <ul className="grid gap-2">
+                    {queuing[side].map((team) => <TeamTile key={team.n} team={team} side={side} onTap={(here) => tapHere(queuing.order, team.n, here)} />)}
+                  </ul>
+                </div>
+              ))}
+            </div>
           ) : (
             <Empty>
               {!hasMatches ? "There are no matches yet. " + (organizer ? "" : "Ask an organizer to add them.")
@@ -178,7 +183,7 @@ function QueueScreen({ queue, trouble }: { queue: Queue; trouble: string | null 
       </Page>
 
       <div data-own-tap-guard className="bottom-bar bg-background">
-        <div className="mx-auto max-w-4xl px-4 py-2.5">
+        <div className="mx-auto max-w-6xl px-4 py-2.5">
           <div className="mb-2 flex min-h-12 items-center justify-between gap-3">
             <p role="status" className={`min-w-0 text-sm wrap-anywhere ${trouble ? "font-medium text-attention" : error ? "text-destructive" : ""}`}>{message}</p>
             <Button
@@ -212,21 +217,23 @@ const Alliances = ({ match }: { match: Match }) => (
   </p>
 );
 
-/** Every row is the same height whatever the name, so the buttons never move. */
-function TeamRow({ team, onTap }: { team: Team; onTap: (here: boolean) => void }) {
+/** The whole tile is the button. Every tile is the same height whatever the name, so nothing moves under a thumb. */
+function TeamTile({ team, side, onTap }: { team: Team; side: "red" | "blue"; onTap: (here: boolean) => void }) {
   return (
-    <li className="flex h-14 items-center gap-3 max-[20rem]:h-auto max-[20rem]:flex-wrap max-[20rem]:py-2">
-      <div className="w-22 shrink-0">
-        <p className="text-xl leading-6 font-semibold tabular-nums">{team.n}</p>
-        <p className={`text-sm leading-5 ${team.here ? "text-muted-foreground" : "font-medium text-attention"}`}>{team.here ? "Here" : "Not here yet"}</p>
-      </div>
-      <p className="line-clamp-3 min-w-0 flex-1 text-sm leading-tight wrap-anywhere max-[20rem]:order-last max-[20rem]:basis-full" title={team.name}>{team.name}</p>
-      <Button
-        variant={team.here ? "secondary" : "outline"} className="h-12 w-24 text-base"
-        aria-pressed={team.here} aria-label={`Here: team ${team.n}`} onClick={() => onTap(!team.here)}
+    <li>
+      <button
+        type="button" aria-pressed={team.here} aria-label={`Here: team ${team.n}`} title={team.name} onClick={() => onTap(!team.here)}
+        className={cn("flex h-17 w-full items-center gap-3 rounded-xl border px-3 text-left transition outline-none focus-visible:ring-3 focus-visible:ring-ring/50 active:translate-y-px max-[20rem]:h-auto max-[20rem]:min-h-17 max-[20rem]:flex-wrap max-[20rem]:py-2",
+          team.here ? "border-here-border bg-here" : "hover:bg-muted")}
       >
-        {team.here ? "✓ Here" : "Here"}
-      </Button>
+        <span aria-hidden="true" className={`h-10 w-1.25 shrink-0 rounded-full ${side === "red" ? "bg-alliance-red" : "bg-alliance-blue"}`} />
+        <span className="min-w-0 flex-1">
+          <span className="block text-xl leading-6 font-semibold tabular-nums">{team.n}</span>
+          <span className="line-clamp-2 text-sm leading-4 wrap-anywhere text-muted-foreground">{team.name}</span>
+        </span>
+        <span className="text-sm font-medium">{team.here ? "Here" : "Not yet"}</span>
+        <span aria-hidden="true" className={cn("grid size-6 shrink-0 place-items-center rounded-md border-[1.5px] transition-colors", team.here ? "border-lime bg-lime text-black" : "border-input text-transparent")}><CheckIcon className="size-4" /></span>
+      </button>
     </li>
   );
 }

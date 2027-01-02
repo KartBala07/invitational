@@ -2,7 +2,9 @@ import { ConvexProvider } from "convex/react";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router";
+import { isVisitorPath } from "../convex/invLib/sites";
 import { InvitationalRoutes } from "../src/features/invitational/routes";
+import { VisitorRoutes } from "../src/features/invitational/visitorRoutes";
 import { installFocusKeeper } from "../src/features/invitational/shared/focusKeeper";
 import { installTapGuard } from "../src/features/invitational/shared/tapGuard";
 import { takeUrlToken } from "../src/features/invitational/shared/useUrlToken";
@@ -14,9 +16,8 @@ installTapGuard();
 installFocusKeeper();
 
 const base = import.meta.env.BASE_URL;
-// The front page is for teams. Someone who opens the demo wants the staff pages first.
-if (window.location.pathname === base && !sessionStorage.getItem("demo-seen")) window.history.replaceState(null, "", `${base}app`);
-sessionStorage.setItem("demo-seen", "1");
+/** Two websites in the real thing. Here the address decides which one this page is. */
+const Site = isVisitorPath(`/${window.location.pathname.slice(base.length)}`) ? VisitorRoutes : InvitationalRoutes;
 
 trouble.tell = (why) => {
   const note = document.createElement("p");
@@ -33,7 +34,7 @@ createRoot(document.getElementById("root")!).render(
       <button type="button" className="min-h-11 underline" onClick={startOver}>Start over</button>
     </p>
     <ConvexProvider client={client}>
-      <BrowserRouter basename={base}><InvitationalRoutes /></BrowserRouter>
+      <BrowserRouter basename={base}><Site /></BrowserRouter>
     </ConvexProvider>
   </StrictMode>,
 );

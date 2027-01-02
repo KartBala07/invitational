@@ -9,7 +9,7 @@ import { Field, Loading, Notice, Page, TrapField } from "../shared/ui";
 import { useAct } from "../shared/useAct";
 
 const EMPTY = { teamNumber: "", teamName: "", contactName: "", contactEmail: "", contactPhone: "", headcount: "", needs: "", website: "" };
-const Back = () => <p className="mt-4"><Link to="/" className="inline-flex min-h-11 items-center underline">Go to the event page</Link></p>;
+const Back = () => <p className="mt-4"><Link to="/event" className="inline-flex min-h-11 items-center underline">Go to the event page</Link></p>;
 
 export default function RegisterPage() {
   const event = useQuery(api.invEvent.publicInfo, {});

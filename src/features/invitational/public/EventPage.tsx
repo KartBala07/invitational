@@ -28,7 +28,6 @@ export default function EventPage() {
           <div className="mt-8"><News items={news} /></div>
         </>
       ) : <p>Details are coming soon.</p>}
-      <p className="mt-12 border-t pt-2"><Link to="/signin" className="inline-flex min-h-11 items-center text-sm text-muted-foreground underline">Staff sign-in</Link></p>
     </Page>
   );
 }
