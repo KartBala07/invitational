@@ -313,7 +313,7 @@ export const undoCheckIn = mutation({
     if (!team) fail("NOT_FOUND", "That team isn't on the list.");
     if (team.checkIn === "none") return null;
     for (const row of await openForTeam(ctx, team)) await dismissRow(ctx, me, row);
-    await ctx.db.patch("invTeams", team._id, { checkIn: "none", checkedInAt: undefined });
+    await ctx.db.patch("invTeams", team._id, { checkIn: "none", checkedInAt: undefined, readyAt: undefined });
     await logHistory(ctx, me, "Undid check-in", `Team ${team.number}`);
     return null;
   },

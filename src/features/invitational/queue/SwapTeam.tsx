@@ -15,14 +15,15 @@ const EMPTY = "empty";
 export function SwapTeam({ match, version, busy, step }: {
   match: Match; version: number; busy: boolean; step: (work: () => Promise<Moved>, done: string) => void;
 }) {
-  const teams = useQuery(api.invTeams.staffList, {});
+  const ready = useQuery(api.invReady.state, {});
   const change = useMutation(api.invQueue.changePlace);
   const [place, setPlace] = useState("");
   const [team, setTeam] = useState("");
-  if (!teams) return <Loading />;
+  if (!ready) return <Loading />;
   const now = [...match.red, ...match.blue];
   const old = place === "" ? null : now[Number(place)];
-  const free = teams.filter((t) => !now.some((x) => x?.n === t.number));
+  // Ready teams are first, in turn.
+  const free = ready.teams.filter((t) => !t.busy || t.busy.where === "coming").filter((t) => !now.some((x) => x?.n === t.number));
   const save = () => {
     const next = team === EMPTY ? null : Number(team);
     const where = PLACES[Number(place)]!;
@@ -44,7 +45,7 @@ export function SwapTeam({ match, version, busy, step }: {
             <NativeSelect id={id} className="w-full" required disabled={place === ""} value={team} onChange={(e) => setTeam(e.target.value)}>
               <NativeSelectOption value="">Choose a team</NativeSelectOption>
               {old && <NativeSelectOption value={EMPTY}>No team, leave it empty</NativeSelectOption>}
-              {free.map((t) => <NativeSelectOption key={t.number} value={t.number}>{t.number} {t.name}</NativeSelectOption>)}
+              {free.map((t) => <NativeSelectOption key={t.number} value={t.number}>{t.number}, {t.readyAt !== null ? "ready" : t.isHere ? "here" : "not here yet"}</NativeSelectOption>)}
             </NativeSelect>
           )}
         </Field>

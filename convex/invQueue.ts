@@ -66,6 +66,14 @@ export async function teamNames(ctx: Ctx, matches: (Doc<"invMatches"> | null)[])
   return new Map(rows);
 }
 
+/** Teams that now have a match. */
+export async function takeOffReadyList(ctx: MutationCtx, numbers: number[]): Promise<void> {
+  for (const n of numbers) {
+    const team = await ctx.db.query("invTeams").withIndex("by_number", (q) => q.eq("number", n)).unique();
+    if (team?.readyAt !== undefined) await ctx.db.patch("invTeams", team._id, { readyAt: undefined });
+  }
+}
+
 const vTeam = v.object({ n: v.number(), name: v.string(), here: v.boolean() });
 /** Always three places a side. Null is an empty place. */
 const vSide = v.array(v.union(v.null(), vTeam));
@@ -251,6 +259,7 @@ export const changePlace = mutation({
     const problems = checkMatch({ label: match.label, ...sides }, await acceptedTeams(ctx));
     if (problems.length > 0) fail("INVALID", problems.join(" "));
     await ctx.db.patch("invMatches", match._id, { ...sides, here: match.here.filter((n) => n !== before && n !== team) });
+    if (team !== null) await takeOffReadyList(ctx, [team]);
     const version = await saveQueue(ctx, queue);
     const change = team === null ? `${where}: ${before} out` : before === null ? `${where}: ${team} in` : `${where}: ${before} out, ${team} in`;
     await logHistory(ctx, me, "Changed a team in the queue", `${matchName(match.label)}. ${change}`);

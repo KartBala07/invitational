@@ -15,6 +15,7 @@ import { Waiting } from "../shared/Waiting";
 import { useConnection } from "../shared/useConnection";
 import { isOrganizer, useMe } from "../shared/useMe";
 import { JumpPanel } from "./JumpPanel";
+import { ReadyTeams } from "./ReadyTeams";
 import { SwapTeam } from "./SwapTeam";
 
 type Queue = FunctionReturnType<typeof api.invQueue.state>;
@@ -153,12 +154,12 @@ function QueueScreen({ queue, trouble }: { queue: Queue; trouble: string | null 
             </div>
           ) : (
             <Empty>
-              {!hasMatches ? "There are no matches yet. " + (organizer ? "" : "Ask an organizer to add them.")
-                : finished ? "Every match has been called. That's the end of the day."
-                  : next[0] ? `Nothing is queuing. Tap Call next match to queue ${matchName(next[0].label)}.`
+              {!hasMatches ? "There are no matches yet. Mark teams ready below, then make the first match."
+                : next[0] ? `Nothing is queuing. Tap Call next match to queue ${matchName(next[0].label)}.`
+                  : finished ? "Every match has been called. To play more, make one from the ready teams below."
                     : onField ? `No matches are left to queue. When ${matchName(onField.label)} leaves the field, tap Call next match to finish.`
                       : "Nothing is queuing, and no matches are left."}
-              {!hasMatches && organizer && <Link to="/app/matches" className="inline-flex min-h-11 items-center underline">Add the match list</Link>}
+              {!hasMatches && organizer && <Link to="/app/matches" className="flex min-h-11 items-center underline">Or paste a match list</Link>}
             </Empty>
           )}
         </section>
@@ -172,6 +173,8 @@ function QueueScreen({ queue, trouble }: { queue: Queue; trouble: string | null 
             {next.length === 0 && <li className="flex h-14 items-center text-muted-foreground">No more matches</li>}
           </ul>
         </Section>
+
+        <ReadyTeams />
 
         {hasMatches && (
           <Section title="Change the order">
@@ -208,7 +211,7 @@ function QueueScreen({ queue, trouble }: { queue: Queue; trouble: string | null 
               Undo
             </Button>
           </div>
-          <Button size="lg" className="w-full text-lg" disabled={busy || finished || !hasMatches} onClick={tapCall}>
+          <Button size="lg" className="w-full text-lg" disabled={busy || (finished && next.length === 0) || !hasMatches} onClick={tapCall}>
             {busy ? "Saving…" : "Call next match"}
           </Button>
         </div>

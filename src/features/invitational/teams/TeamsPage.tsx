@@ -11,6 +11,7 @@ import { isOrganizer, useMe } from "../shared/useMe";
 import { AddTeam } from "./AddTeam";
 import { CheckInLists } from "./CheckInLists";
 import { ImportTeams } from "./ImportTeams";
+import { matchesPlayed } from "../shared/words";
 import { CHECK_IN_WORD, STATUSES, STATUS_WORD, matches, type TeamStatus } from "./words";
 
 const DEFAULT_ZONE = "America/Los_Angeles";
@@ -89,7 +90,7 @@ function OrganizerTeams({ timeZone }: { timeZone: string }) {
                 <TeamLink number={t.number} name={t.name} />
                 <div className="basis-64 text-sm">
                   <Status attention={t.status === "requested"}>{STATUS_WORD[t.status]}</Status>
-                  {t.status === "accepted" && <span className="text-muted-foreground"> · {CHECK_IN_WORD[t.checkIn]}<br />{missing ? `Still needs: ${missing}` : `Pit ${t.pit}. Fee and forms received.`}</span>}
+                  {t.status === "accepted" && <span className="text-muted-foreground"> · {CHECK_IN_WORD[t.checkIn]} · {matchesPlayed(t.played)}<br />{missing ? `Still needs: ${missing}` : `Pit ${t.pit}. Fee and forms received.`}</span>}
                 </div>
               </Row>
             );
@@ -115,7 +116,7 @@ function StaffTeams({ timeZone }: { timeZone: string }) {
           {shown.map((t) => (
             <Row key={t.number}>
               <TeamLink number={t.number} name={t.name} />
-              <div className="basis-64 text-sm text-muted-foreground">{CHECK_IN_WORD[t.checkIn]} · {t.pit ? `Pit ${t.pit}` : "No pit yet"}</div>
+              <div className="basis-64 text-sm text-muted-foreground">{CHECK_IN_WORD[t.checkIn]} · {matchesPlayed(t.played)} · {t.pit ? `Pit ${t.pit}` : "No pit yet"}</div>
             </Row>
           ))}
         </Rows>

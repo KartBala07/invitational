@@ -3,6 +3,9 @@ import { v, type Infer } from "convex/values";
 import { query, type QueryCtx } from "./_generated/server";
 import { requireQueuer } from "./access";
 import { getEvent } from "./invEvent";
+import { getQueue } from "./invQueue";
+import { matchesPlayed } from "./invReady";
+import { notStarted } from "./invLib/queue";
 import { unfixedIssues, staffNames } from "./invIssues";
 import { dayZero, delayMinutes, delaySentence, isOnDay, projectDay, trustedNow } from "./invLib/schedule";
 import { HOUR, MINUTE } from "./invLib/time";
@@ -21,7 +24,7 @@ const vItem = v.object({
   text: v.string(),
   note: v.union(v.string(), v.null()),
   /** The page where you fix it. */
-  page: v.union(v.literal("issues"), v.literal("teams"), v.literal("volunteers"), v.literal("schedule"), v.literal("tvs")),
+  page: v.union(v.literal("issues"), v.literal("teams"), v.literal("volunteers"), v.literal("schedule"), v.literal("tvs"), v.literal("queue")),
   /** False when someone is already dealing with it. */
   attention: v.boolean(),
 });
@@ -98,6 +101,15 @@ export const get = query({
       const accepted = await ctx.db.query("invTeams").withIndex("by_status", (q) => q.eq("status", "accepted")).take(MAX_TEAMS);
       const missing = accepted.filter((t) => t.checkIn === "none").map((t) => t.number).sort((a, b) => a - b);
       if (missing.length > 0) add("not-here", `${missing.length} ${missing.length === 1 ? "team hasn't" : "teams haven't"} checked in`, `Team ${some(missing)}`, "teams");
+    }
+
+    // The goal of the day: every team plays at least once.
+    const queue = await getQueue(ctx);
+    if (!over && now < event.endsAt && (!notStarted(queue) || queue.played.length > 0)) {
+      const played = await matchesPlayed(ctx);
+      const accepted = await ctx.db.query("invTeams").withIndex("by_status", (q) => q.eq("status", "accepted")).take(MAX_TEAMS);
+      const none = accepted.filter((t) => !played.has(t.number)).map((t) => t.number).sort((a, b) => a - b);
+      if (none.length > 0) add("not-played", `${none.length} ${none.length === 1 ? "team hasn't" : "teams haven't"} played yet`, `Team ${some(none, 12)}`, "queue");
     }
 
     if (me.role !== "queuer") {

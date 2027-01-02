@@ -147,15 +147,15 @@ test("empty places aren't counted, can't be tapped, and get no track in the pict
   expect(screen.getByRole("status").textContent).toBe("Everyone is here.");
 });
 test("a team that breaks down can be swapped, or taken out, in the match that's queuing", async () => {
-  server.queries["invTeams:staffList"] = [9981, 9983, 9987].map((number) => ({ number, name: `Team ${number}` }));
+  server.queries["invReady:state"] = { teams: [9981, 9983, 9987].map((number) => ({ number, name: "", isHere: true, played: 0, readyAt: null, busy: null })), suggested: [], nextLabel: "26" };
   render(show(7, 25, [], partial([])));
   await userEvent.click(button("Change a team"));
   const team = screen.getByLabelText<HTMLSelectElement>("Team to put there");
   const options = () => [...team.options].map((o) => o.textContent);
   await userEvent.selectOptions(screen.getByLabelText("Place to change"), "Red 2: empty");
-  expect(options()).toEqual(["Choose a team", "9987 Team 9987"]);
+  expect(options()).toEqual(["Choose a team", "9987, here"]);
   await userEvent.selectOptions(screen.getByLabelText("Place to change"), "Red 3: 9983");
-  expect(options()).toEqual(["Choose a team", "No team, leave it empty", "9987 Team 9987"]);
+  expect(options()).toEqual(["Choose a team", "No team, leave it empty", "9987, here"]);
   await userEvent.selectOptions(team, "9987");
   await userEvent.click(button("Change the team"));
   expect(server.calls).toEqual([["invQueue:changePlace", { version: 7, matchOrder: 25, place: 2, team: 9987 }]]);

@@ -67,6 +67,8 @@ export default defineSchema({
     /** none: not here. phone: the team says it is here. confirmed: staff met them. */
     checkIn: v.union(v.literal("none"), v.literal("phone"), v.literal("confirmed")),
     checkedInAt: v.optional(v.number()),
+    /** On the ready list since then. Only counts while the team is accepted and here. */
+    readyAt: v.optional(v.number()),
   })
     .index("by_number", ["number"])
     .index("by_status", ["status"]),

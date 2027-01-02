@@ -4,6 +4,7 @@ import type { Doc, Id } from "./_generated/dataModel";
 import { mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
 import { requireOrganizer, requireQueuer, type Staff } from "./access";
 import { getEvent } from "./invEvent";
+import { matchesPlayed } from "./invReady";
 import { cleanContact, mergeContact, readContact, replaceMainContact, saveContact, teamContacts, type Contact } from "./invLib/contacts";
 import { TEAM_COLUMNS, readTeamRows, toCsv, type Problem, type TeamRow } from "./invLib/csv";
 import { fail } from "./invLib/errors";
@@ -63,9 +64,10 @@ async function matchesToPlay(ctx: Ctx): Promise<Map<number, string[]>> {
   const found = new Map<number, string[]>();
   if (queue?.finished) return found;
   const from = queue?.onField || queue?.queuing || 1;
+  const played = (order: number) => (queue?.played ? queue.played.includes(order) : order < from); // an old queue has no list
   for (const m of await ctx.db.query("invMatches").withIndex("by_order").take(MAX_MATCHES)) {
     // A skipped match can still be brought back.
-    if (m.order < from && !m.skipped) continue;
+    if (played(m.order) && !m.skipped) continue;
     for (const n of teamsIn(m)) found.set(n, [...(found.get(n) ?? []), m.label]);
   }
   return found;
@@ -83,18 +85,19 @@ export const list = query({
     teamCap: v.number(), more: v.boolean(),
     teams: v.array(v.object({
       id: v.id("invTeams"), number: v.number(), name: v.string(), status: vTeamStatus, headcount: v.union(v.number(), v.null()),
-      pit: v.union(v.string(), v.null()), feeReceived: v.boolean(), formsReceived: v.boolean(), checkIn: vCheckIn,
+      pit: v.union(v.string(), v.null()), feeReceived: v.boolean(), formsReceived: v.boolean(), checkIn: vCheckIn, played: v.number(),
     })),
   }),
   handler: async (ctx) => {
     await requireOrganizer(ctx);
     const groups = await Promise.all(STATUSES.map((s) => byStatus(ctx, s, PER_STATUS + 1)));
+    const played = await matchesPlayed(ctx);
     return {
       teamCap: (await getEvent(ctx))?.teamCap ?? 0,
       more: groups.some((g) => g.length > PER_STATUS),
       teams: groups.flatMap((g) => g.slice(0, PER_STATUS)).map((t) => ({
         id: t._id, number: t.number, name: t.name, status: t.status, headcount: t.headcount ?? null, pit: t.pit ?? null,
-        feeReceived: t.feeReceived, formsReceived: t.formsReceived, checkIn: t.checkIn,
+        feeReceived: t.feeReceived, formsReceived: t.formsReceived, checkIn: t.checkIn, played: played.get(t.number) ?? 0,
       })).sort(byTeamNumber),
     };
   },
@@ -104,12 +107,13 @@ export const list = query({
 export const staffList = query({
   args: {},
   returns: v.array(v.object({
-    number: v.number(), name: v.string(), headcount: v.union(v.number(), v.null()), pit: v.union(v.string(), v.null()), checkIn: vCheckIn,
+    number: v.number(), name: v.string(), headcount: v.union(v.number(), v.null()), pit: v.union(v.string(), v.null()), checkIn: vCheckIn, played: v.number(),
   })),
   handler: async (ctx) => {
     await requireQueuer(ctx);
+    const played = await matchesPlayed(ctx);
     return (await byStatus(ctx, "accepted")).map((t) => ({
-      number: t.number, name: t.name, headcount: t.headcount ?? null, pit: t.pit ?? null, checkIn: t.checkIn,
+      number: t.number, name: t.name, headcount: t.headcount ?? null, pit: t.pit ?? null, checkIn: t.checkIn, played: played.get(t.number) ?? 0,
     })).sort(byTeamNumber);
   },
 });
@@ -236,7 +240,7 @@ export const setStatus = mutation({
       const matches = (await matchesToPlay(ctx)).get(team.number);
       if (matches) return { status: "inMatches" as const, matches };
     }
-    await ctx.db.patch("invTeams", teamId, { status });
+    await ctx.db.patch("invTeams", teamId, { status, readyAt: undefined });
     await logHistory(ctx, me, `Changed status from ${STATUS_WORD[team.status]} to ${STATUS_WORD[status]}`, `Team ${team.number}`);
     return { status: "done" as const };
   },
@@ -403,6 +407,7 @@ async function applyRow(ctx: MutationCtx, me: Staff, p: Planned): Promise<void> 
   if (teamId) {
     const given = { name, status, headcount, needs, notes, pit, feeReceived, formsReceived };
     await ctx.db.patch("invTeams", teamId, Object.fromEntries(Object.entries(given).filter(([, value]) => value !== undefined)));
+    if (status !== undefined && status !== "accepted") await ctx.db.patch("invTeams", teamId, { readyAt: undefined });
   } else {
     teamId = await ctx.db.insert("invTeams", {
       number: p.number, name: p.name, status: status ?? "requested", requestedAt: Date.now(), headcount, needs, notes, pit,
