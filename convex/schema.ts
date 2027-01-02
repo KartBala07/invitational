@@ -5,8 +5,8 @@ export const vRole = v.union(v.literal("owner"), v.literal("organizer"), v.liter
 export const vTeamStatus = v.union(
   v.literal("requested"), v.literal("accepted"), v.literal("waitlisted"), v.literal("withdrawn"),
 );
-/** Three team numbers per alliance. Length is enforced in invLib/matches.ts. */
-const vAlliance = v.array(v.number());
+/** Three places per alliance, in order. Null is an empty place. invLib/matches.ts checks them. */
+const vAlliance = v.array(v.union(v.number(), v.null()));
 
 export default defineSchema({
   /** One row. Settings for the event. */

@@ -2,6 +2,7 @@ import { afterEach, describe, expect, test, vi } from "vitest";
 import { api, internal } from "../../convex/_generated/api";
 import { CLEAR_WORDS, demoBlocks, demoMatches } from "../../convex/invDemo";
 import { getEvent } from "../../convex/invEvent";
+import { teamsIn } from "../../convex/invLib/matches";
 import { decryptField } from "../../convex/invLib/fieldCrypto";
 import { setupWithEvent, staff, type T } from "./setup";
 
@@ -100,7 +101,7 @@ test("it is a believable day, happening now", async () => {
     expect(new Set(teams.map((x) => x.status)).size).toBe(4);
     const matches = await ctx.db.query("invMatches").withIndex("by_order").collect();
     expect(matches.map((m) => m.order)).toEqual(Array.from({ length: 24 }, (_, i) => i + 1));
-    for (const m of matches) for (const n of [...m.red, ...m.blue]) expect(accepted.has(n)).toBe(true);
+    for (const m of matches) for (const n of teamsIn(m)) expect(accepted.has(n)).toBe(true);
     const checkIns = await ctx.db.query("invCheckIns").collect();
     expect(checkIns.map((c) => c.status).sort()).toEqual(["needsLook", "waiting", "waiting", "waiting"]);
     const blocks = await ctx.db.query("invBlocks").collect();

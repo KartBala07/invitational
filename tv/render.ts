@@ -1,7 +1,7 @@
 /** Draws the page. Everything from the server goes in as text, never as HTML. */
 import type { BoardMatch, BoardTeam } from "../convex/invLib/board";
 import type { View } from "./app";
-import { clockText, delayText, matchTitle, pageAt, paginate, shiftAt } from "./logic";
+import { byPlace, clockText, delayText, matchTitle, pageAt, paginate, shiftAt } from "./logic";
 
 export function createRenderer(doc: Document, host: string): (view: View) => void {
   const at = (id: string) => doc.getElementById(id)!;
@@ -18,9 +18,11 @@ export function createRenderer(doc: Document, host: string): (view: View) => voi
     return el;
   };
 
-  function teams(id: string, list: BoardTeam[] | null) {
+  function teams(id: string, list: BoardTeam[]) {
+    const places = byPlace(list);
+    show(at(id + "-row"), list.length > 0);
     for (let i = 0; i < 3; i++) {
-      const team = list ? list[i] : undefined;
+      const team = places[i];
       setText(at(id + i + "n"), team ? String(team.n) : "");
       setText(at(id + i + "t"), team ? team.name : "");
     }
@@ -39,10 +41,8 @@ export function createRenderer(doc: Document, host: string): (view: View) => voi
       const widths = next.map((match) => {
         const item = add(line, "item");
         add(item, "item-match", matchTitle(match.label));
-        add(item, "red", "Red");
-        add(item, "nums", numbers(match.red));
-        add(item, "blue", "Blue");
-        add(item, "nums", numbers(match.blue));
+        if (match.red.length) { add(item, "red", "Red"); add(item, "nums", numbers(match.red)); }
+        if (match.blue.length) { add(item, "blue", "Blue"); add(item, "nums", numbers(match.blue)); }
         return item.offsetWidth;
       });
       starts = paginate(widths, line.clientWidth);
@@ -88,10 +88,13 @@ export function createRenderer(doc: Document, host: string): (view: View) => voi
     } else {
       setText(at("event-name"), b.eventName);
       setText(at("message-text"), b.phase === "finished" ? "All matches are done. Thank you for coming."
-        : b.phase === "waiting" ? "Queuing hasn't started yet." : "No more matches to queue.");
+        : b.phase === "waiting" ? "Queuing hasn't started yet."
+          : b.next.length ? "The next match queues soon." : "No more matches to queue.");
     }
-    teams("red", queuing && queuing.red);
-    teams("blue", queuing && queuing.blue);
+    const red = queuing ? queuing.red : [], blue = queuing ? queuing.blue : [];
+    teams("red", red);
+    teams("blue", blue);
+    at("queuing").className = red.length && blue.length ? "" : "one";
 
     at("board").className = b.announcement ? "has-alert" : "";
     const alert = b.announcement || "";

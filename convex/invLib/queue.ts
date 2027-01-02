@@ -30,13 +30,17 @@ export const notStarted = (q: QueueState) => q.onField === undefined && q.queuin
 
 export function callNext(q: QueueState, matches: QueueMatch[]): Step {
   if (matches.length === 0) return no("There are no matches yet. An organizer can add them on the Matches page.");
-  if (q.finished) return no("Every match has been called.");
-  if (notStarted(q)) {
+  if (q.finished && nextAfter(matches, 0) === undefined) return no("Every match has been called.");
+  // The start of the day, or a match added after the last one.
+  if (notStarted(q) || q.finished) {
     const first = nextAfter(matches, 0);
     return { ok: true, after: put(undefined, first, first === undefined) };
   }
-  // The last match is leaving the field and nothing is waiting behind it.
-  if (q.queuing === undefined) return { ok: true, after: put(undefined, undefined, true) };
+  if (q.queuing === undefined) {
+    // Nothing was waiting. A match added since then queues now, and the one on the field stays. Otherwise the last match leaves.
+    const added = nextAfter(matches, q.onField!, q.onField);
+    return { ok: true, after: added === undefined ? put(undefined, undefined, true) : put(q.onField, added) };
+  }
   return { ok: true, after: put(q.queuing, nextAfter(matches, q.queuing, q.onField)) };
 }
 

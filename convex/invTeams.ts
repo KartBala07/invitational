@@ -8,6 +8,7 @@ import { cleanContact, mergeContact, readContact, replaceMainContact, saveContac
 import { TEAM_COLUMNS, readTeamRows, toCsv, type Problem, type TeamRow } from "./invLib/csv";
 import { fail } from "./invLib/errors";
 import { logHistory } from "./invLib/history";
+import { teamsIn } from "./invLib/matches";
 import { cleanLine, cleanTeamNumber, cleanText, cleanWhole, type Checked } from "./invLib/validate";
 import { vTeamStatus } from "./schema";
 
@@ -65,7 +66,7 @@ async function matchesToPlay(ctx: Ctx): Promise<Map<number, string[]>> {
   for (const m of await ctx.db.query("invMatches").withIndex("by_order").take(MAX_MATCHES)) {
     // A skipped match can still be brought back.
     if (m.order < from && !m.skipped) continue;
-    for (const n of [...m.red, ...m.blue]) found.set(n, [...(found.get(n) ?? []), m.label]);
+    for (const n of teamsIn(m)) found.set(n, [...(found.get(n) ?? []), m.label]);
   }
   return found;
 }

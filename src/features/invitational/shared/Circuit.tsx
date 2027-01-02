@@ -1,16 +1,18 @@
-/** Six tracks into one chip: a track lights up when its team is here. Left side red, right side blue, top to bottom. */
+/** Up to six tracks into one chip: a track lights up when its team is here. Left side red, right side blue, top to bottom. */
 const TRACKS = [
   ["M34 42H58L82 76", 34, 42], ["M28 100H70", 28, 100], ["M34 158H58L82 124", 34, 158],
   ["M166 42H142L118 76", 166, 42], ["M172 100H130", 172, 100], ["M166 158H142L118 124", 166, 158],
 ] as const;
 
-export function CircuitChip({ here, className }: { here: readonly boolean[]; className?: string }) {
+/** `here` has a value for each of the six places. Null is an empty place: it gets no track, so nobody looks missing. */
+export function CircuitChip({ here, className }: { here: readonly (boolean | null)[]; className?: string }) {
   const count = here.filter(Boolean).length;
+  const teams = here.filter((h) => h !== null).length;
   return (
-    <svg viewBox="0 0 200 208" role="img" aria-label={`${count} of ${here.length} teams here`} className={className}>
+    <svg viewBox="0 0 200 208" role="img" aria-label={`${count} of ${teams} ${teams === 1 ? "team" : "teams"} here`} className={className}>
       <rect y="8" width="200" height="200" rx="38" fill="#0b0b0b" />
       <rect x="1" y="1" width="198" height="198" rx="37" fill="#242424" stroke="#4a4a4a" strokeWidth="2" />
-      {TRACKS.map(([path, x, y], i) => (
+      {TRACKS.map(([path, x, y], i) => here[i] != null && (
         <g key={path} className={`transition-colors duration-300 ${here[i] ? "text-lime" : "text-[#6a6a6a]"}`}>
           <path d={path} fill="none" stroke="currentColor" strokeWidth="9" strokeLinejoin="round" />
           <circle cx={x} cy={y} r="13" fill="currentColor" /><circle cx={x} cy={y} r="5.5" fill="#242424" />

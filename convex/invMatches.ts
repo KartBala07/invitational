@@ -3,18 +3,13 @@ import { v } from "convex/values";
 import type { Doc } from "./_generated/dataModel";
 import { mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
 import { requireOrganizer } from "./access";
-import { MAX_STEPS, allMatches, getQueue, saveQueue } from "./invQueue";
+import { MAX_STEPS, acceptedTeams, allMatches, getQueue, saveQueue } from "./invQueue";
 import { fail } from "./invLib/errors";
 import { logHistory } from "./invLib/history";
-import { MAX_MATCHES, checkMatch, cleanLabel, matchName, readMatches, type MatchTeams } from "./invLib/matches";
+import { MAX_MATCHES, checkMatch, cleanLabel, matchName, placesOf, readMatches, sidesOf, teamsIn, type MatchTeams } from "./invLib/matches";
 import { notStarted, playedOrders, usedThrough } from "./invLib/queue";
 
 type Ctx = QueryCtx | MutationCtx;
-
-async function acceptedTeams(ctx: Ctx): Promise<Set<number>> {
-  const teams = await ctx.db.query("invTeams").withIndex("by_status", (q) => q.eq("status", "accepted")).take(1000);
-  return new Set(teams.map((t) => t.number));
-}
 
 // Steps are trimmed as they are added, so this reads them all.
 const allSteps = (ctx: Ctx) => ctx.db.query("invQueueSteps").withIndex("by_version").take(MAX_STEPS * 2);
@@ -37,23 +32,23 @@ async function progress(ctx: Ctx) {
   };
 }
 
-const vTeams = v.array(v.number());
+const vPlaces = v.array(v.union(v.number(), v.null()));
 const vProblem = v.object({ line: v.union(v.null(), v.number()), message: v.string() });
 
 /** Check pasted text without saving anything. */
 export const preview = query({
   args: { text: v.string() },
   returns: v.object({
-    matches: v.array(v.object({ label: v.string(), red: vTeams, blue: vTeams })),
+    matches: v.array(v.object({ label: v.string(), red: vPlaces, blue: vPlaces })),
     problems: v.array(vProblem),
     more: v.number(), // problems found beyond the ones listed
-    idle: vTeams, // accepted teams with no match. Worth a look, but not a mistake
+    idle: v.array(v.number()), // accepted teams with no match. Worth a look, but not a mistake
   }),
   handler: async (ctx, { text }) => {
     await requireOrganizer(ctx);
     const accepted = await acceptedTeams(ctx);
     const result = readMatches(text, accepted);
-    const playing = new Set(result.matches.flatMap((m) => [...m.red, ...m.blue]));
+    const playing = new Set(result.matches.flatMap(teamsIn));
     return { ...result, idle: [...accepted].filter((n) => !playing.has(n)).sort((a, b) => a - b) };
   },
 });
@@ -86,7 +81,7 @@ export const list = query({
   args: {},
   returns: v.object({
     matches: v.array(v.object({
-      id: v.id("invMatches"), order: v.number(), label: v.string(), red: vTeams, blue: vTeams,
+      id: v.id("invMatches"), order: v.number(), label: v.string(), red: vPlaces, blue: vPlaces,
       status: v.union(v.literal("onField"), v.literal("queuing"), v.literal("played"), v.literal("skipped"), v.literal("later")),
       canEdit: v.boolean(), canDelete: v.boolean(),
     })),
@@ -98,7 +93,7 @@ export const list = query({
     const { used, statusOf, canEdit } = await progress(ctx);
     return {
       matches: (await allMatches(ctx)).map((m) => ({
-        id: m._id, order: m.order, label: m.label, red: m.red, blue: m.blue,
+        id: m._id, order: m.order, label: m.label, ...sidesOf(placesOf(m)),
         status: statusOf(m), canEdit: canEdit(m), canDelete: m.order > used,
       })),
       firstOpen: used + 1,
@@ -114,14 +109,14 @@ async function checked(ctx: Ctx, input: MatchTeams, others: Doc<"invMatches">[])
     fail("CONFLICT", `There's already a ${matchName(label.value)}. Each match needs its own number.`);
   }
   // Before the other checks, so a huge list can't make a huge message.
-  if (input.red.length !== 3 || input.blue.length !== 3) fail("INVALID", "A match needs three red teams and three blue teams.");
-  const match = { label: label.value, red: input.red, blue: input.blue };
+  if (input.red.length > 3 || input.blue.length > 3) fail("INVALID", "A match has three red places and three blue places at most.");
+  const match = { label: label.value, ...sidesOf(placesOf(input)) };
   const problems = checkMatch(match, await acceptedTeams(ctx));
   if (problems.length > 0) fail("INVALID", problems.join(" "));
   return match;
 }
 
-const matchArgs = { label: v.string(), red: vTeams, blue: vTeams };
+const matchArgs = { label: v.string(), red: vPlaces, blue: vPlaces };
 
 export const add = mutation({
   args: { ...matchArgs, place: v.optional(v.number()) },
@@ -139,7 +134,7 @@ export const add = mutation({
     }
     for (const m of matches) if (m.order >= order) await ctx.db.patch("invMatches", m._id, { order: m.order + 1 });
     await ctx.db.insert("invMatches", { order, ...match, here: [], skipped: false });
-    await keepQueue(ctx);
+    await keepQueue(ctx, true);
     await logHistory(ctx, me, "Added a match", matchName(match.label));
     return null;
   },
@@ -148,8 +143,8 @@ export const add = mutation({
 export const edit = mutation({
   args: {
     id: v.id("invMatches"), label: v.optional(v.string()),
-    /** The six places, red then blue. Null leaves that place as it is, so two people can fix different ones. */
-    teams: v.optional(v.array(v.union(v.number(), v.null()))),
+    /** The six places, red then blue. Null leaves that place as it is, so two people can fix different ones. "empty" empties it. */
+    teams: v.optional(v.array(v.union(v.number(), v.null(), v.literal("empty")))),
   },
   returns: v.null(),
   handler: async (ctx, { id, label, teams: typed }) => {
@@ -159,12 +154,12 @@ export const edit = mutation({
     if (!(await progress(ctx)).canEdit(current)) {
       fail("CONFLICT", `${matchName(current.label)} can't be changed, because it's queuing, on the field or already played.`);
     }
-    const old = [...current.red, ...current.blue];
-    if (typed && typed.length !== old.length) fail("INVALID", "A match needs three red teams and three blue teams.");
-    const all = old.map((n, i) => typed?.[i] ?? n);
-    const input = { label: label ?? current.label, red: all.slice(0, 3), blue: all.slice(3) };
+    const old = placesOf(current);
+    if (typed && typed.length !== old.length) fail("INVALID", "Send all six places: three red, then three blue.");
+    const all = old.map((n, i) => (typed?.[i] === "empty" ? null : typed?.[i] ?? n));
+    const input = { label: label ?? current.label, ...sidesOf(all) };
     const match = await checked(ctx, input, (await allMatches(ctx)).filter((m) => m._id !== id));
-    const teams = [...match.red, ...match.blue];
+    const teams = teamsIn(match);
     await ctx.db.patch("invMatches", id, { ...match, here: current.here.filter((n) => teams.includes(n)) });
     await logHistory(ctx, me, "Changed a match", matchName(match.label));
     return null;
@@ -191,6 +186,8 @@ export const remove = mutation({
 });
 
 /** Places have moved: give the queue a new version so a jump from an old screen can't land on the wrong match. */
-async function keepQueue(ctx: MutationCtx) {
-  await saveQueue(ctx, await getQueue(ctx));
+async function keepQueue(ctx: MutationCtx, added = false) {
+  const queue = await getQueue(ctx);
+  // With a new match to play, the day isn't over after all.
+  await saveQueue(ctx, added ? { ...queue, finished: false } : queue);
 }

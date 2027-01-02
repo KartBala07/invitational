@@ -31,9 +31,14 @@ describe("reading a match list", () => {
 
 describe("problems, in words, with line numbers", () => {
   test.each([
-    ["1,9981,9982,9983,9984,9985", "Match 1 has 5 teams. It needs six: three red, then three blue."],
-    ["1,9981,9982,9983,,9985,9986", "Match 1 has 5 teams. It needs six: three red, then three blue."],
-    ["1,9981,9982,9983,9984,9985,9986,9987", "Match 1 has 7 teams. It needs six: three red, then three blue."],
+    ["1,,,,,,", "Match 1 has no teams. It needs at least one."],
+    ["1,-,-,-,-,-,-", "Match 1 has no teams. It needs at least one."],
+    ["1 9981 9982 9983 9984 9985", "Match 1 has 5 teams. Put a dash in each empty place, so the others keep theirs."],
+    ["1; 9981 9982; 9984 9985 9986", "Match 1 has 5 teams. Put a dash in each empty place, so the others keep theirs."],
+    ["1,9981,9982,,,9984,,9985", "Match 1 has more than six places. Use three red, then three blue, or add a heading row with names like Red 1 and Blue 3."],
+    ["1,9981,9982,9983,9984,9985,9986,9987", "Match 1 has 7 teams. It can have six at most: three red, then three blue."],
+    ["1,9981,-,9981,,,", "Team 9981 is in Match 1 twice."],
+    ["1,9981,-,9999,,,", "Team 9999 isn't on the accepted list. Check the number, or accept the team first."],
     ["1,9981,9981,9983,9984,9985,9986", "Team 9981 is in Match 1 twice."],
     ["1,9981,9982,9983,9981,9985,9986", "Team 9981 is on both alliances in Match 1."],
     ["1,9999,9982,9983,9984,9985,9986", "Team 9999 isn't on the accepted list. Check the number, or accept the team first."],
@@ -66,4 +71,40 @@ test.each(["R1", "R1M1", "Blue 1", "Team-A"])("a first match called %s isn't mis
   for (const heading of ["Match,Red 1,Red 2,Red 3,Blue 1,Blue 2,Blue 3", "match r1 r2 r3 b1 b2 b3", "Match Red 1 Red 2 Red 3 Blue 1 Blue 2 Blue 3"]) {
     expect(readMatches(`${heading}\n1, 9980, 9981, 9982, 9983, 9984, 9985`, accepted)).toMatchObject({ problems: [], matches: [{ label: "1" }] });
   }
+});
+
+describe("empty places", () => {
+  const sides = (text: string) => {
+    const { matches, problems } = read(text);
+    expect(problems).toEqual([]);
+    return matches.map((m) => [m.label, ...m.red, ...m.blue]);
+  };
+  const _ = null;
+  test("keep every team in its own place", () => {
+    const rows = ["1,9981,-,9982,,,", "2,9981,9982,9983,,,", "3,9981,-,-,-,-,-", "4,9980,9981,9982,9983,9984,9985"];
+    const places = [["1", 9981, _, 9982, _, _, _], ["2", 9981, 9982, 9983, _, _, _], ["3", 9981, _, _, _, _, _], ["4", 9980, 9981, 9982, 9983, 9984, 9985]];
+    for (const separator of [",", ";", "\t"]) expect(sides(rows.join("\n").replaceAll(",", separator))).toEqual(places);
+  });
+  test.each([
+    ["1,,,9982,,9984,", ["1", _, _, 9982, _, 9984, _]],
+    ["1,9981,9982", ["1", 9981, 9982, _, _, _, _]], // a spreadsheet can drop the empty cells at the end
+    ["1,9981,–,—,−,--,9986", ["1", 9981, _, _, _, _, 9986]],
+    ["1 9981 - 9982 - - -", ["1", 9981, _, 9982, _, _, _]],
+    ["Match 1, 9981 - 9982, - - -", ["1", 9981, _, 9982, _, _, _]],
+    ["1,9981,9982,9983,,9984,9985,9986", ["1", 9981, 9982, 9983, 9984, 9985, 9986]], // a blank column between the sides
+    ["Red Final,9981,-,9982,,,", ["Red Final", 9981, _, 9982, _, _, _]],
+    ["R1,9981,-,-,-,-,-", ["R1", 9981, _, _, _, _, _]],
+  ])("%s", (text, places) => { expect(sides(text)).toEqual([places]); });
+  test("a heading row says which column is which, and the rest are ignored", () => {
+    expect(sides("Time,Match,Red Score,Blue 3,Red 1,Red 3,Blue Score\n2:30,1,45,9984,9981,9982,0\n2:40,2,,,-,9983,12\n,,7,,,,8")).toEqual([
+      ["1", 9981, _, 9982, _, _, 9984], ["2", _, _, 9983, _, _, _],
+    ]);
+    expect(sides("Match Number\tRed 1\tRed 2\tRed 3\tBlue 1\tBlue 2\tBlue 3\n1\t\t\t9983\t\t\t")).toEqual([["1", _, _, 9983, _, _, _]]);
+    expect(sides("\tMatch\tRed Alliance 1\n\t7\t9981")).toEqual([["7", 9981, _, _, _, _, _]]);
+    expect(read("Match,Red 1,Red 1\n1,9981,9982").problems).toEqual([{ line: 1, message: "The heading has Red 1 twice. Name each column once." }]);
+    expect(read("Match,Red 1,Red 2\n1,9981,x").problems).toEqual([{ line: 2, message: '"x" isn\'t a team number.' }]);
+  });
+  test("a match with no teams is reported, never dropped as a heading", () => {
+    for (const text of ["Final,-,-,-,-,-,-", "R1,-,-,-,-,-,-"]) expect(read(text).problems).toMatchObject([{ line: 1, message: expect.stringContaining("no teams") as string }]);
+  });
 });

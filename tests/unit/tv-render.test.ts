@@ -30,6 +30,15 @@ test("a running match", () => {
   expect(text("next-items")).toBe("Match 26Red9991 9992 9993Blue9994 9995 9996");
   expect([visible("stale"), visible("message"), visible("pairing"), visible("starting")]).toEqual([false, false, false, false]);
 });
+test("empty places stay blank, and an empty alliance leaves its space to the other", () => {
+  const partial = { label: "25", red: [{ n: 9991, name: "A" }, { n: 9993, name: "C", place: 3 }], blue: [] };
+  render(view({ queuing: partial, next: [partial, { label: "27", red: [], blue: teams(9994) }] }));
+  expect([text("red0n"), text("red1n"), text("red1t"), text("red2n"), text("red2t")]).toEqual(["9991", "", "", "9993", "C"]);
+  expect([visible("red-row"), visible("blue-row"), document.getElementById("queuing")!.className]).toEqual([true, false, "one"]);
+  expect(text("next-items")).toBe("Match 25Red9991 9993Match 27Blue9994 9995 9996");
+  render(view());
+  expect([visible("red-row"), visible("blue-row"), document.getElementById("queuing")!.className]).toEqual([true, true, ""]);
+});
 test("old boards say so and keep the match", () => {
   render(view({}, { staleSince: board.now }));
   expect(text("stale")).toBe("Not updating since 1:42 PM");

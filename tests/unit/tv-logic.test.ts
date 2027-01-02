@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import type { Board } from "../../convex/invLib/board";
 import {
-  clockText, delayText, isStale, isUnpaired, matchTitle, nextWait, pageAt, paginate, parseBoard, shiftAt, shouldReload, siteAddress, SHIFT_MS,
+  byPlace, clockText, delayText, isStale, isUnpaired, matchTitle, nextWait, pageAt, paginate, parseBoard, shiftAt, shouldReload, siteAddress, SHIFT_MS,
 } from "../../tv/logic";
 
 const board: Board = {
@@ -81,4 +81,12 @@ test("reloads once per new build, never in the first five minutes", () => {
 test("the address to sign in at includes the folder the site is in", () => {
   for (const page of ["/tv", "/TV/", "/tv.html"]) expect(siteAddress("example.com", page)).toBe("example.com");
   for (const page of ["/invitational/tv", "/invitational/tv/", "/invitational/tv.html"]) expect(siteAddress("example.github.io", page)).toBe("example.github.io/invitational");
+});
+
+test("a board keeps each team's place, and ignores a place that makes no sense", () => {
+  const queuing = { label: "25", red: [{ n: 1, name: "" }, { n: 3, name: "", place: 3 }], blue: [] };
+  expect(parseBoard(change({ queuing }))!.queuing).toEqual(queuing);
+  expect(parseBoard(change({ queuing: { ...queuing, red: [{ n: 1, name: "", place: 9 }] } }))!.queuing!.red).toEqual([{ n: 1, name: "" }]);
+  expect(byPlace(queuing.red).map((t) => t && t.n)).toEqual([1, null, 3]);
+  expect(byPlace([])).toEqual([null, null, null]);
 });

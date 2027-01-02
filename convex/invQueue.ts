@@ -5,7 +5,7 @@ import { mutation, query, type MutationCtx, type QueryCtx } from "./_generated/s
 import { requireQueuer, type Staff } from "./access";
 import { fail } from "./invLib/errors";
 import { logHistory } from "./invLib/history";
-import { MAX_MATCHES, matchName } from "./invLib/matches";
+import { MAX_MATCHES, PLACES, checkMatch, matchName, placesOf, sidesOf, teamsIn, type Place } from "./invLib/matches";
 import * as rules from "./invLib/queue";
 
 type Ctx = QueryCtx | MutationCtx;
@@ -41,9 +41,8 @@ export const matchAt = (ctx: Ctx, order: number) =>
 
 /** The matches to show after the one being queued, soonest first. */
 export async function upcoming(ctx: Ctx, queue: Queue, count: number): Promise<Doc<"invMatches">[]> {
-  if (queue.queuing === undefined && !rules.notStarted(queue)) return [];
   const found: Doc<"invMatches">[] = [];
-  const from = queue.queuing ?? 0;
+  const from = queue.queuing ?? queue.onField ?? 0;
   // Later matches, then any that a jump ahead passed over. The same order as nextAfter in invLib/queue.ts.
   for (const part of [
     ctx.db.query("invMatches").withIndex("by_order", (q) => q.gt("order", from)),
@@ -59,7 +58,7 @@ export async function upcoming(ctx: Ctx, queue: Queue, count: number): Promise<D
 
 /** Names of accepted teams. Any other name could be unchecked text from the public form, so it stays out. */
 export async function teamNames(ctx: Ctx, matches: (Doc<"invMatches"> | null)[]): Promise<Map<number, string>> {
-  const numbers = [...new Set(matches.flatMap((m) => (m ? [...m.red, ...m.blue] : [])))];
+  const numbers = [...new Set(matches.flatMap((m) => (m ? teamsIn(m) : [])))];
   const rows = await Promise.all(numbers.map(async (n) => {
     const teams = await ctx.db.query("invTeams").withIndex("by_number", (q) => q.eq("number", n)).take(5);
     return [n, teams.find((t) => t.status === "accepted")?.name ?? ""] as const;
@@ -68,7 +67,9 @@ export async function teamNames(ctx: Ctx, matches: (Doc<"invMatches"> | null)[])
 }
 
 const vTeam = v.object({ n: v.number(), name: v.string(), here: v.boolean() });
-const vMatch = v.object({ order: v.number(), label: v.string(), red: v.array(vTeam), blue: v.array(vTeam) });
+/** Always three places a side. Null is an empty place. */
+const vSide = v.array(v.union(v.null(), vTeam));
+const vMatch = v.object({ order: v.number(), label: v.string(), red: vSide, blue: vSide });
 
 export const state = query({
   args: {},
@@ -88,8 +89,9 @@ export const state = query({
     ]);
     const names = await teamNames(ctx, [onField, queuing, ...next]);
     const show = (m: Doc<"invMatches">) => {
-      const team = (n: number) => ({ n, name: names.get(n) ?? "", here: m.here.includes(n) });
-      return { order: m.order, label: m.label, red: m.red.map(team), blue: m.blue.map(team) };
+      const team = (n: Place) => (n === null ? null : { n, name: names.get(n) ?? "", here: m.here.includes(n) });
+      const { red, blue } = sidesOf(placesOf(m));
+      return { order: m.order, label: m.label, red: red.map(team), blue: blue.map(team) };
     };
     return {
       version: queue.version, finished: queue.finished, hasMatches: first !== null, canUndo: lastStep !== null,
@@ -108,6 +110,12 @@ export const choices = query({
     return (await allMatches(ctx)).map((m) => ({ order: m.order, label: m.label, skipped: m.skipped, played: played.includes(m.order) }));
   },
 });
+
+/** Accepted teams' numbers, which are the only ones a match may hold. */
+export async function acceptedTeams(ctx: Ctx): Promise<Set<number>> {
+  const teams = await ctx.db.query("invTeams").withIndex("by_status", (q) => q.eq("status", "accepted")).take(1000);
+  return new Set(teams.map((t) => t.number));
+}
 
 const vMoved = v.object({ moved: v.boolean(), message: v.union(v.null(), v.string()), version: v.number() });
 type Moved = { moved: boolean; message: string | null; version: number };
@@ -210,10 +218,42 @@ export const setHere = mutation({
   handler: async (ctx, { matchOrder, team, here }) => {
     await requireQueuer(ctx);
     const match = await matchAt(ctx, matchOrder);
-    if (!match || ![...match.red, ...match.blue].includes(team)) fail("NOT_FOUND", "That team isn't in this match any more.");
+    if (!match || !teamsIn(match).includes(team)) fail("NOT_FOUND", "That team isn't in this match any more.");
     if (match.here.includes(team) !== here) {
       await ctx.db.patch("invMatches", match._id, { here: here ? [...match.here, team] : match.here.filter((n) => n !== team) });
     }
     return null;
+  },
+});
+
+/**
+ * Put another team in one place of the match that's queuing, or leave the place empty. Robots break in the queue.
+ * It gives the queue a new version, so a tap from a screen showing the old line-up does nothing.
+ */
+export const changePlace = mutation({
+  args: { version: v.number(), matchOrder: v.number(), /** 0 to 5: red, then blue. */ place: v.number(), team: v.union(v.number(), v.null()) },
+  returns: vMoved,
+  handler: async (ctx, { version: seen, matchOrder, place, team }) => {
+    const me = await requireQueuer(ctx);
+    const queue = await getQueue(ctx);
+    if (queue.version !== seen) return await stale(ctx, queue, me);
+    const match = await matchAt(ctx, matchOrder);
+    if (!match || queue.queuing !== matchOrder) fail("CONFLICT", "That match isn't queuing any more, so its teams can't change here.");
+    // Someone jumped back to it. Its first line-up is what those teams played.
+    if (queue.played.includes(matchOrder)) fail("CONFLICT", `${matchName(match.label)} was already played, so its teams can't change.`);
+    const where = PLACES[place];
+    if (where === undefined) fail("INVALID", "Choose one of the six places.");
+    const places = placesOf(match);
+    const before = places[place] ?? null;
+    if (before === team) return { moved: false, message: null, version: queue.version };
+    places[place] = team;
+    const sides = sidesOf(places);
+    const problems = checkMatch({ label: match.label, ...sides }, await acceptedTeams(ctx));
+    if (problems.length > 0) fail("INVALID", problems.join(" "));
+    await ctx.db.patch("invMatches", match._id, { ...sides, here: match.here.filter((n) => n !== before && n !== team) });
+    const version = await saveQueue(ctx, queue);
+    const change = team === null ? `${where}: ${before} out` : before === null ? `${where}: ${team} in` : `${where}: ${before} out, ${team} in`;
+    await logHistory(ctx, me, "Changed a team in the queue", `${matchName(match.label)}. ${change}`);
+    return { moved: true, message: null, version };
   },
 });

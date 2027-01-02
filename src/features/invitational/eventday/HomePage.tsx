@@ -69,7 +69,7 @@ function RightNow({ today, queue, now }: { today: Today; queue: Queue; now: numb
   const { running, next, timeZone } = today;
   const { queuing } = queue;
   const gone = running ? Math.min(100, Math.max(0, Math.round(((now - running.start) / (running.end - running.start)) * 100))) : 0;
-  const here = queuing ? [...queuing.red, ...queuing.blue].map((t) => t.here) : [];
+  const here = queuing ? [...queuing.red, ...queuing.blue].map((t) => t && t.here) : [];
   return (
     <section aria-label="Right now" className="panel mb-8 flex flex-wrap items-center gap-x-10 gap-y-6 p-5">
       <div className="min-w-0 flex-1 basis-72">
@@ -90,7 +90,7 @@ function RightNow({ today, queue, now }: { today: Today; queue: Queue; now: numb
         <div>
           <p className="text-sm text-muted-foreground">{queuing ? "Queuing" : "Queue"}</p>
           <p className="text-xl font-semibold">{queuing ? matchName(queuing.label) : queue.finished ? "All matches called" : "Nothing queuing"}</p>
-          {queuing && <p className="text-sm">{here.filter(Boolean).length} of {here.length} here</p>}
+          {queuing && <p className="text-sm">{here.filter(Boolean).length} of {here.filter((h) => h !== null).length} here</p>}
           <Link to="/app/queue" className={buttonVariants({ className: "mt-2" })}>Open queue</Link>
         </div>
       </div>

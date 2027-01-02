@@ -129,7 +129,7 @@ test("Here says what is true, so a double tap is harmless and the queue version 
   const team = (await as.query(api.invQueue.state, {})).queuing!.red[0]!.n;
   const here = (value: boolean, n = team) => as.mutation(api.invQueue.setHere, { matchOrder: 1, team: n, here: value });
   await Promise.all([here(true), here(true)]);
-  expect((await as.query(api.invQueue.state, {})).queuing!.red.map((x) => x.here)).toEqual([true, false, false]);
+  expect((await as.query(api.invQueue.state, {})).queuing!.red.map((x) => x?.here)).toEqual([true, false, false]);
   expect((await see()).version).toBe(before.version);
   await here(false);
   await here(false);
